@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>종부세 부부 공동명의 특례 비교 계산기</title>
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --muted: #666;
+    --line: #e5e5e5;
+    --bg: #f7f8fa;
+    --card: #fff;
+    --accent: #0b5fff;
+    --ok: #0b6b3a;
+    --okbg: #e8f6ef;
+    --warn: #8a5a00;
+    --warnbg: #fff6e5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--bg);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.6;
+  }
+  header, main { width: min(920px, calc(100% - 32px)); margin: 0 auto; }
+  header { padding: 28px 0 8px; }
+  h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.35; letter-spacing: -0.02em; }
+  .lead { margin: 0; color: var(--muted); font-size: 15px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 18px 8px;
+    margin: 14px 0;
+  }
+  h2 { margin: 0 0 14px; font-size: 17px; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
+  }
+  .grid3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px 16px;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  input, select {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #d8d8d8;
+    border-radius: 8px;
+    padding: 9px 10px;
+  }
+  .field { margin-bottom: 12px; }
+  .hint { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+  .check {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 14px;
+    margin: 4px 0 14px;
+  }
+  .check input { width: auto; margin-top: 3px; }
+  .verdict {
+    border-left: 5px solid var(--accent);
+    background: #f5f7fb;
+    border-radius: 0 12px 12px 0;
+    padding: 16px 18px;
+    margin: 14px 0;
+  }
+  .verdict .title { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
+  .verdict .sub { margin: 0; color: var(--muted); font-size: 14px; }
+  .amount { font-size: 28px; font-weight: 700; color: var(--accent); margin: 8px 0 0; }
+  .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: #fff;
+  }
+  .panel.win { border-color: #9ad0b3; background: var(--okbg); }
+  .panel h3 { margin: 0 0 10px; font-size: 15px; }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 2px 8px;
+    margin-left: 6px;
+  }
+  .badge.ok { background: #cfeedd; color: var(--ok); }
+  .badge.dim { background: #eee; color: #666; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th, td {
+    border-top: 1px solid #e8e8e8;
+    padding: 8px 0;
+    text-align: left;
+  }
+  th { color: var(--muted); font-weight: 500; width: 48%; }
+  td { text-align: right; font-variant-numeric: tabular-nums; }
+  .total td { font-weight: 700; border-top: 2px solid #ccc; }
+  .note {
+    margin: 8px 0 16px;
+    padding: 12px 14px;
+    background: var(--warnbg);
+    color: var(--warn);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  footer {
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 0 40px;
+  }
+  @media (max-width: 720px) {
+    .grid, .grid3, .cols { grid-template-columns: 1fr; }
+    h1 { font-size: 22px; }
+    .amount { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>종부세 부부 공동명의 특례 비교 계산기</h1>
+  <p class="lead">특례 신청·미신청, 그리고 납세의무자(본인·배우자)를 모두 계산해 절세되는 쪽을 자동으로 고릅니다.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>입력</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="price">주택 공시가격 (원)</label>
+        <input id="price" type="number" min="0" step="1000000" value="1800000000">
+      </div>
+      <div class="field">
+        <label for="share">본인 지분 (%)</label>
+        <input id="share" type="number" min="1" max="99" step="1" value="50">
+      </div>
+    </div>
+    <p class="hint">배우자 지분은 자동으로 100% − 본인 지분으로 둡니다. 부부가 1주택만 공동 소유한 경우를 전제로 합니다.</p>
+
+    <div class="grid">
+      <div>
+        <h2 style="font-size:15px;margin-bottom:10px;">본인</h2>
+        <div class="field">
+          <label for="ageA">연령</label>
+          <select id="ageA">
+            <option value="0">60세 미만</option>
+            <option value="20">60세 이상 ~ 65세 미만</option>
+            <option value="30">65세 이상 ~ 70세 미만</option>
+            <option value="40">70세 이상</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="holdA">보유기간</label>
+          <select id="holdA">
+            <option value="0">5년 미만</option>
+            <option value="20">5년 이상 ~ 10년 미만</option>
+            <option value="40">10년 이상 ~ 15년 미만</option>
+            <option value="50">15년 이상</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <h2 style="font-size:15px;margin-bottom:10px;">배우자</h2>
+        <div class="field">
+          <label for="ageB">연령</label>
+          <select id="ageB">
+            <option value="0">60세 미만</option>
+            <option value="20">60세 이상 ~ 65세 미만</option>
+            <option value="30" selected>65세 이상 ~ 70세 미만</option>
+            <option value="40">70세 이상</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="holdB">보유기간</label>
+          <select id="holdB">
+            <option value="0">5년 미만</option>
+            <option value="20">5년 이상 ~ 10년 미만</option>
+            <option value="40" selected>10년 이상 ~ 15년 미만</option>
+            <option value="50">15년 이상</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <label class="check">
+      <input id="autoProp" type="checkbox" checked>
+      <span>공제할 재산세액을 자동 추정합니다. (고지서·홈택스 수치와 다를 수 있습니다)</span>
+    </label>
+    <div class="grid" id="manualPropWrap" style="display:none;">
+      <div class="field">
+        <label for="propNo">특례 미적용 시 공제할 재산세액 합계 (원)</label>
+        <input id="propNo" type="number" min="0" step="1000" value="0">
+      </div>
+      <div class="field">
+        <label for="propYes">특례 적용 시 공제할 재산세액 (원)</label>
+        <input id="propYes" type="number" min="0" step="1000" value="0">
+      </div>
+    </div>
+  </section>
+
+  <section class="verdict" id="verdict">
+    <p class="title" id="verdictTitle">계산 중</p>
+    <p class="sub" id="verdictSub"></p>
+    <p class="amount" id="verdictSave"></p>
+  </section>
+
+  <section class="cols" id="compare">
+    <div class="panel" id="panelNo">
+      <h3>특례 미적용 <span class="badge dim" id="badgeNo">각자 납부</span></h3>
+      <table id="tableNo"></table>
+    </div>
+    <div class="panel" id="panelYes">
+      <h3>특례 적용 <span class="badge dim" id="badgeYes">1주택 방식</span></h3>
+      <table id="tableYes"></table>
+    </div>
+  </section>
+
+  <p class="note">
+    2026년 주택분 기준입니다. 공정시장가액비율 60%, 2주택 이하 세율, 농어촌특별세 20%를 반영합니다.
+    세부담상한·실제 재산세 공제·세대원 주택 보유는 반영하지 않으므로, 최종 납부액은 홈택스 모의계산으로 확인하시기 바랍니다.
+  </p>
+
+  <section class="card">
+    <h2>계산에 쓰는 기준</h2>
+    <table>
+      <tr><th>특례 미적용 기본공제</th><td>각자 9억 원</td></tr>
+      <tr><th>특례 적용 기본공제</th><td>주택 전체 12억 원</td></tr>
+      <tr><th>세액공제</th><td>특례 적용 시에만, 연령+보유기간 합계 최대 80%</td></tr>
+      <tr><th>납세의무자</th><td>특례 적용 시 본인·배우자 중 세액이 더 적은 쪽으로 자동 선택</td></tr>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <p>일반 안내용 비교 도구이며, 개별 신고·자문을 대체하지 않습니다. 세무법인메가넷 경기본부 · 김한우 대표세무사</p>
+</footer>
+
+<script>
+(function () {
+  const EOK = 100000000;
+  const FAIR = 0.6;
+  const RATES = [
+    { limit: 3 * EOK, rate: 0.005, ded: 0 },
+    { limit: 6 * EOK, rate: 0.007, ded: 600000 },
+    { limit: 12 * EOK, rate: 0.01, ded: 2400000 },
+    { limit: 25 * EOK, rate: 0.013, ded: 6000000 },
+    { limit: 50 * EOK, rate: 0.015, ded: 11000000 },
+    { limit: 94 * EOK, rate: 0.02, ded: 36000000 },
+    { limit: Infinity, rate: 0.027, ded: 101800000 }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+
+  function won(n) {
+    const v = Math.max(0, Math.round(n || 0));
+    return v.toLocaleString("ko-KR") + "원";
+  }
+
+  function creditRate(age, hold) {
+    return Math.min(80, Number(age) + Number(hold));
+  }
+
+  function taxBase(price, deduction) {
+    return Math.max(0, price - deduction) * FAIR;
+  }
+
+  function grossTax(base) {
+    if (base <= 0) return 0;
+    for (const row of RATES) {
+      if (base <= row.limit) return base * row.rate - row.ded;
+    }
+    return 0;
+  }
+
+  function estPropDeduction(price, deduction) {
+    // 간이 추정: (공시가 − 기본공제) × 종부세공정비율 × 재산세공정비율 × 0.4%
+    return Math.max(0, price - deduction) * FAIR * 0.6 * 0.004;
+  }
+
+  function calcOne(price, deduction, creditPct, propDeduction) {
+    const base = taxBase(price, deduction);
+    const gross = grossTax(base);
+    const afterProp = Math.max(0, gross - propDeduction);
+    const credit = afterProp * (creditPct / 100);
+    const jongbu = Math.max(0, afterProp - credit);
+    const rural = jongbu * 0.2;
+    return {
+      price,
+      deduction,
+      base,
+      gross,
+      prop: propDeduction,
+      afterProp,
+      creditPct,
+      credit,
+      jongbu,
+      rural,
+      total: jongbu + rural
+    };
+  }
+
+  function rowsFor(detail, extra) {
+    const lines = [
+      ["과세대상 가액", won(detail.price)],
+      ["기본공제", won(detail.deduction)],
+      ["과세표준", won(detail.base)],
+      ["세율 적용 세액", won(detail.gross)],
+      ["공제할 재산세액", won(detail.prop)],
+      ["재산세 공제 후", won(detail.afterProp)]
+    ];
+    if (detail.creditPct > 0 || extra) {
+      lines.push(["세액공제 (" + detail.creditPct + "%)", won(detail.credit)]);
+    }
+    lines.push(["종합부동산세", won(detail.jongbu)]);
+    lines.push(["농어촌특별세 (20%)", won(detail.rural)]);
+    return lines;
+  }
+
+  function fillTable(el, lines, totalLabel, totalValue) {
+    el.innerHTML = lines.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")
+      + `<tr class="total"><th>${totalLabel}</th><td>${won(totalValue)}</td></tr>`;
+  }
+
+  function recalculate() {
+    const price = Math.max(0, Number($("price").value) || 0);
+    let shareA = Number($("share").value);
+    if (!Number.isFinite(shareA)) shareA = 50;
+    shareA = Math.min(99, Math.max(1, shareA));
+    $("share").value = shareA;
+    const shareB = 100 - shareA;
+
+    const ageA = $("ageA").value;
+    const ageB = $("ageB").value;
+    const holdA = $("holdA").value;
+    const holdB = $("holdB").value;
+    const creditA = creditRate(ageA, holdA);
+    const creditB = creditRate(ageB, holdB);
+
+    const priceA = price * shareA / 100;
+    const priceB = price * shareB / 100;
+    const autoProp = $("autoProp").checked;
+    $("manualPropWrap").style.display = autoProp ? "none" : "grid";
+
+    const propA = autoProp ? estPropDeduction(priceA, 9 * EOK) : 0;
+    const propB = autoProp ? estPropDeduction(priceB, 9 * EOK) : 0;
+    const propNoManual = Number($("propNo").value) || 0;
+    const propYesManual = Number($("propYes").value) || 0;
+
+    const noA = calcOne(priceA, 9 * EOK, 0, autoProp ? propA : propNoManual * shareA / 100);
+    const noB = calcOne(priceB, 9 * EOK, 0, autoProp ? propB : propNoManual * shareB / 100);
+    // 수동 입력 시 합계를 한 번에 쓰는 편이 자연스러워, 미적용은 합산 후 재산세만 조정
+    let noTotalDetail;
+    if (autoProp) {
+      noTotalDetail = {
+        a: noA,
+        b: noB,
+        jongbu: noA.jongbu + noB.jongbu,
+        rural: noA.rural + noB.rural,
+        total: noA.total + noB.total,
+        prop: noA.prop + noB.prop,
+        credit: 0,
+        creditPct: 0,
+        taxpayer: "각자"
+      };
+    } else {
+      const a0 = calcOne(priceA, 9 * EOK, 0, 0);
+      const b0 = calcOne(priceB, 9 * EOK, 0, 0);
+      const grossSum = a0.gross + b0.gross;
+      const afterProp = Math.max(0, grossSum - propNoManual);
+      const jongbu = afterProp;
+      const rural = jongbu * 0.2;
+      noTotalDetail = {
+        a: a0,
+        b: b0,
+        jongbu,
+        rural,
+        total: jongbu + rural,
+        prop: propNoManual,
+        credit: 0,
+        creditPct: 0,
+        taxpayer: "각자"
+      };
+    }
+
+    const propYes = autoProp ? estPropDeduction(price, 12 * EOK) : propYesManual;
+    const yesA = calcOne(price, 12 * EOK, creditA, propYes);
+    const yesB = calcOne(price, 12 * EOK, creditB, propYes);
+    const yesBest = yesA.total <= yesB.total
+      ? { detail: yesA, who: "본인", creditPct: creditA }
+      : { detail: yesB, who: "배우자", creditPct: creditB };
+
+    const betterIsNo = noTotalDetail.total <= yesBest.detail.total;
+    const save = Math.abs(noTotalDetail.total - yesBest.detail.total);
+
+    const verdictTitle = $("verdictTitle");
+    const verdictSub = $("verdictSub");
+    const verdictSave = $("verdictSave");
+    const panelNo = $("panelNo");
+    const panelYes = $("panelYes");
+    const badgeNo = $("badgeNo");
+    const badgeYes = $("badgeYes");
+
+    panelNo.classList.toggle("win", betterIsNo);
+    panelYes.classList.toggle("win", !betterIsNo);
+    badgeNo.className = "badge " + (betterIsNo ? "ok" : "dim");
+    badgeYes.className = "badge " + (!betterIsNo ? "ok" : "dim");
+    badgeNo.textContent = betterIsNo ? "절세" : "각자 납부";
+    badgeYes.textContent = !betterIsNo ? "절세" : "1주택 방식";
+
+    if (price <= 0) {
+      verdictTitle.textContent = "공시가격을 입력해 주세요";
+      verdictSub.textContent = "";
+      verdictSave.textContent = "";
+    } else if (save < 1) {
+      verdictTitle.textContent = "두 방식의 세액이 같습니다";
+      verdictSub.textContent = "특례 신청·미신청 결과가 동일합니다.";
+      verdictSave.textContent = won(noTotalDetail.total);
+    } else if (betterIsNo) {
+      verdictTitle.textContent = "특례를 신청하지 않는 편이 절세됩니다";
+      verdictSub.textContent = `본인 지분 ${shareA}% · 배우자 지분 ${shareB}% · 각자 기본공제 9억 원`;
+      verdictSave.textContent = `약 ${won(save)} 절감`;
+    } else {
+      verdictTitle.textContent = "특례를 신청하는 편이 절세됩니다";
+      verdictSub.textContent = `납세의무자: ${yesBest.who} (세액공제 ${yesBest.creditPct}%) · 기본공제 12억 원`;
+      verdictSave.textContent = `약 ${won(save)} 절감`;
+    }
+
+    const noLines = [
+      ["본인 지분 가액", won(priceA)],
+      ["배우자 지분 가액", won(priceB)],
+      ["본인 기본공제", won(9 * EOK)],
+      ["배우자 기본공제", won(9 * EOK)],
+      ["본인 종부세", won(autoProp ? noA.jongbu : (noTotalDetail.jongbu * shareA / 100))],
+      ["배우자 종부세", won(autoProp ? noB.jongbu : (noTotalDetail.jongbu * shareB / 100))],
+      ["공제할 재산세액", won(noTotalDetail.prop)],
+      ["농어촌특별세", won(noTotalDetail.rural)]
+    ];
+    fillTable($("tableNo"), noLines, "합계 납부액", noTotalDetail.total);
+
+    const yesLines = rowsFor(yesBest.detail, true);
+    yesLines.unshift(["납세의무자", yesBest.who]);
+    fillTable($("tableYes"), yesLines, "합계 납부액", yesBest.detail.total);
+  }
+
+  ["price", "share", "ageA", "ageB", "holdA", "holdB", "autoProp", "propNo", "propYes"]
+    .forEach((id) => $(id).addEventListener("input", recalculate));
+  ["ageA", "ageB", "holdA", "holdB", "autoProp"]
+    .forEach((id) => $(id).addEventListener("change", recalculate));
+
+  recalculate();
+})();
+</script>
+</body>
+</html>

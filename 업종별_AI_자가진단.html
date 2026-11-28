@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>업종별 AI 자가진단 | 김한우세무사</title>
+<meta name="description" content="제조·도소매·서비스 업종별 AI 압박과 준비도를 100점 자가진단으로 확인합니다. 공식 지수가 아닌 상담용 점검입니다.">
+<style>
+  :root {
+    --ink: #1c1915;
+    --muted: #5e584f;
+    --paper: #f3efe6;
+    --card: #fffcf7;
+    --line: #e3d9c8;
+    --accent: #1f6a4a;
+    --accent-bg: #e7f4ec;
+    --warn: #8a5a12;
+    --warn-bg: #fff6e5;
+    --hot: #8a2f2f;
+    --hot-bg: #f8ecec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.55;
+  }
+  header, main, footer { width: min(880px, calc(100% - 28px)); margin: 0 auto; }
+  header { padding: 28px 0 8px; }
+  .who, footer p { margin: 0; color: var(--muted); font-size: 14px; }
+  h1 { margin: 8px 0; font-size: 28px; letter-spacing: -0.03em; }
+  .lead { margin: 0; color: var(--muted); }
+  .notice {
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    background: var(--accent-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    font-size: 14px;
+  }
+  .notice span { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    margin: 18px 0;
+  }
+  h2 { margin: 0 0 12px; font-size: 17px; }
+  .industries {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .industries label {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 12px;
+    background: #fff;
+    cursor: pointer;
+    text-align: center;
+    font-weight: 700;
+  }
+  .industries input { display: none; }
+  .industries input:checked + span,
+  .industries label:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+  .q {
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+  .q:first-of-type { border-top: 0; padding-top: 0; }
+  .q p {
+    margin: 0 0 10px;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .q .tag {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f0ebe1;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .opts {
+    display: grid;
+    gap: 8px;
+  }
+  .opts label {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .opts label:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+  }
+  .opts input { margin-top: 3px; }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  button {
+    border: 0;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: #fff; }
+  button.ghost { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+  #result { display: none; }
+  #result.show { display: block; }
+  .scores {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .score-box {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .score-box span { display: block; color: var(--muted); font-size: 13px; }
+  .score-box strong { font-size: 34px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .score-box em {
+    display: inline-block;
+    margin-top: 6px;
+    font-style: normal;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .band-low { background: var(--accent-bg); color: var(--accent); }
+  .band-mid { background: var(--warn-bg); color: var(--warn); }
+  .band-high { background: var(--hot-bg); color: var(--hot); }
+  .summary {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    background: var(--accent-bg);
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .summary span { display: block; margin-top: 6px; font-weight: 400; color: var(--muted); font-size: 14px; }
+  .todo {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .todo li { margin: 0 0 8px; }
+  .meta { margin-top: 14px; color: var(--muted); font-size: 12px; }
+  footer { padding: 4px 0 32px; }
+  @media (max-width: 700px) {
+    .industries, .scores { grid-template-columns: 1fr; }
+    h1 { font-size: 22px; }
+    .opts label { min-height: 48px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <p class="who">세무법인 메가넷 경기본부 · 김한우 대표세무사</p>
+  <h1>업종별 AI 자가진단</h1>
+  <p class="lead">제조·도소매·서비스 기준으로, AI 압박과 우리 가게 준비도를 각각 100점으로 점검합니다.</p>
+  <p class="notice"><strong>공식 AI지수가 아닙니다.</strong> 상담·점검용 자가진단 점수입니다.
+    <span>문항은 업종 공통 10문항입니다. 업종을 고르면 압박 점수의 가중치와 결과 문구가 달라집니다.</span>
+  </p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. 업종 선택</h2>
+    <div class="industries" id="industryBox">
+      <label><input type="radio" name="industry" value="제조" checked><span>제조업</span></label>
+      <label><input type="radio" name="industry" value="도소매"><span>도소매</span></label>
+      <label><input type="radio" name="industry" value="서비스"><span>서비스업</span></label>
+    </div>
+  </section>
+
+  <section class="card" id="quiz"></section>
+
+  <div class="actions">
+    <button type="button" class="primary" id="btnCalc">결과 보기</button>
+    <button type="button" class="ghost" id="btnReset">다시하기</button>
+  </div>
+
+  <section class="card" id="result">
+    <h2>진단 결과</h2>
+    <div class="scores">
+      <div class="score-box">
+        <span>업종 압박 점수</span>
+        <strong id="pressureScore">0</strong>
+        <em id="pressureBand" class="band-mid">-</em>
+      </div>
+      <div class="score-box">
+        <span>우리 가게 준비 점수</span>
+        <strong id="readyScore">0</strong>
+        <em id="readyBand" class="band-mid">-</em>
+      </div>
+    </div>
+    <p class="summary" id="summary"></p>
+    <h2>지금 할 일 2개</h2>
+    <ol class="todo" id="todo"></ol>
+    <p class="meta" id="meta"></p>
+  </section>
+</main>
+
+<footer>
+  <p>상담문의 · 세무법인 메가넷 경기본부 · 김한우 대표세무사</p>
+</footer>
+
+<script>
+/**
+ * 채점표 (요약)
+ * - 압박 점수: Q1~Q5 (각 0~4) × 업종 가중 → 100점
+ * - 준비 점수: Q6~Q10 (각 0~4) 단순 합산 → 100점
+ * - 선택지 점수: 위→아래 0,1,2,3,4 (압박은 높을수록 위험, 준비는 높을수록 좋음)
+ */
+const QUESTIONS = [
+  {
+    id: "q1",
+    axis: "pressure",
+    title: "우리 매출에서 ‘비슷한 상품·서비스를 더 싸게/빠르게’ 찾는 고객 비중이 어느 정도인가요?",
+    options: [
+      "거의 없다",
+      "가끔 있다",
+      "절반 정도",
+      "많다",
+      "대부분이다"
+    ]
+  },
+  {
+    id: "q2",
+    axis: "pressure",
+    title: "하루 업무 중 견적·응대·일정·자료정리처럼 반복되는 일의 비중은?",
+    options: [
+      "10% 미만",
+      "10~30%",
+      "30~50%",
+      "50~70%",
+      "70% 이상"
+    ]
+  },
+  {
+    id: "q3",
+    axis: "pressure",
+    title: "경쟁사가 단가·납기·응대 속도를 올릴 때, 우리 마진이 흔들리는 정도는?",
+    options: [
+      "거의 안 흔들림",
+      "조금 영향",
+      "체감되는 편",
+      "자주 흔들림",
+      "바로 타격"
+    ]
+  },
+  {
+    id: "q4",
+    axis: "pressure",
+    title: "온라인·플랫폼·대형업체와 같은 상품/서비스를 비교당하는 빈도는?",
+    options: [
+      "거의 없음",
+      "가끔",
+      "종종",
+      "자주",
+      "일상적"
+    ]
+  },
+  {
+    id: "q5",
+    axis: "pressure",
+    title: "직원이 하루만 빠져도 견적·응대·일정·재고가 바로 멈추는 편인가요?",
+    options: [
+      "전혀 아님",
+      "약간",
+      "보통",
+      "그런 편",
+      "거의 멈춤"
+    ]
+  },
+  {
+    id: "q6",
+    axis: "ready",
+    title: "원가·마진·재고·불량·재작업 같은 핵심 숫자가 한눈에 보이나요?",
+    options: [
+      "감으로만 안다",
+      "일부만 엑셀",
+      "주요 숫자는 있음",
+      "매주 본다",
+      "의사결정에 바로 씀"
+    ]
+  },
+  {
+    id: "q7",
+    axis: "ready",
+    title: "반복 업무(초안·분류·일정·FAQ)를 도구·템플릿·자동화로 넘긴 비율은?",
+    options: [
+      "거의 없음",
+      "시도만",
+      "일부 업무",
+      "주요 반복업무",
+      "대부분"
+    ]
+  },
+  {
+    id: "q8",
+    axis: "ready",
+    title: "AI·자동화 결과물을 누가, 어떤 기준으로 검수하나요?",
+    options: [
+      "검수 없음 / 사용 안 함",
+      "대충 훑음",
+      "담당자 확인",
+      "기준표가 있음",
+      "기준+책임자 고정"
+    ]
+  },
+  {
+    id: "q9",
+    axis: "ready",
+    title: "고객이 돈을 내는 이유 중 ‘판단·책임·사후관리’ 비중은?",
+    options: [
+      "거의 없음 (단순 처리/판매)",
+      "적은 편",
+      "반반",
+      "큰 편",
+      "핵심이다"
+    ]
+  },
+  {
+    id: "q10",
+    axis: "ready",
+    title: "지난 3개월, 업무 방식(서식·절차·도구)을 실제로 바꾼 적이 있나요?",
+    options: [
+      "없음",
+      "말만",
+      "작은 실험 1회",
+      "2~3회 개선",
+      "꾸준히 개선"
+    ]
+  }
+];
+
+/** 업종별 압박 문항 가중치 (합=1) : 제조=원가/납기, 도소매=속도/비교, 서비스=반복/인력의존 */
+const PRESSURE_WEIGHT = {
+  "제조":   { q1: 0.15, q2: 0.20, q3: 0.30, q4: 0.15, q5: 0.20 },
+  "도소매": { q1: 0.25, q2: 0.15, q3: 0.20, q4: 0.30, q5: 0.10 },
+  "서비스": { q1: 0.20, q2: 0.30, q3: 0.15, q4: 0.10, q5: 0.25 }
+};
+
+const INDUSTRY_LINE = {
+  "제조": "제조는 데이터 원가·납기 경쟁으로 기울 가능성이 큽니다.",
+  "도소매": "도소매는 같은 상품이면 속도·마진 경쟁이 먼저입니다.",
+  "서비스": "서비스는 표준 업무는 싸지고, 책임 구간은 값이 살아납니다."
+};
+
+const ACTIONS = {
+  "제조": {
+    pressureHigh: "불량·재작업·납기 지연 시간을 이번 달 원가표에 숫자로 넣기",
+    pressureMid: "수작업 견적 항목 중 반복되는 3개를 템플릿으로 고정하기",
+    readyLow: "엑셀이라도 ‘불량/재작업/납기’ 주간 기록부터 시작하기",
+    readyMid: "견적 초안만 도구로 만들고, 단가·납기는 사람이 최종 확인하기",
+    readyHigh: "잘 되는 공정 데이터로 단가 협상 근거 1페이지 만들기"
+  },
+  "도소매": {
+    pressureHigh: "마진 낮은 SKU·체류 재고부터 이번 주 정리 목록 만들기",
+    pressureMid: "온라인·매장 재고를 하루 1회라도 같은 기준으로 맞추기",
+    readyLow: "매출만 보지 말고 ‘마진=매출-매입-배송-광고’ 식으로 주간 보기",
+    readyMid: "상품 설명·기본 응대 멘트를 템플릿화하고 사람 검수 넣기",
+    readyHigh: "회전 빠른 상품에 재고·광고비를 몰고, 느린 상품은 축소하기"
+  },
+  "서비스": {
+    pressureHigh: "예약·안내·FAQ처럼 표준 업무와, 상담·시술·맞춤 케어를 상품에서 분리하기",
+    pressureMid: "반복 문의 10개를 모아 답변 초안을 만들고 담당자가 검수하기",
+    readyLow: "이번 주 반복 업무 목록을 적어 ‘사람만 할 일 / 넘겨도 될 일’로 나누기",
+    readyMid: "결과·책임이 남는 서비스의 가격·범위를 메뉴판처럼 명확히 쓰기",
+    readyHigh: "표준 업무는 속도를, 책임 업무는 상담 품질을 KPI로 나눠 보기"
+  }
+};
+
+function bandPressure(score) {
+  if (score >= 70) return { text: "압박 높음", cls: "band-high" };
+  if (score >= 40) return { text: "압박 보통", cls: "band-mid" };
+  return { text: "압박 낮음", cls: "band-low" };
+}
+
+function bandReady(score) {
+  if (score >= 70) return { text: "준비 앞서 있음", cls: "band-low" };
+  if (score >= 40) return { text: "준비 보통", cls: "band-mid" };
+  return { text: "준비 이른 편", cls: "band-high" };
+}
+
+function renderQuiz() {
+  const box = document.getElementById("quiz");
+  box.innerHTML = "<h2>2. 10문항에 답하기</h2>" + QUESTIONS.map((q, i) => {
+    const tag = q.axis === "pressure" ? "압박" : "준비";
+    const opts = q.options.map((t, oi) => `
+      <label><input type="radio" name="${q.id}" value="${oi}" ${oi === 2 ? "checked" : ""}><span>${t}</span></label>
+    `).join("");
+    // Fix typo 偶尔 -> 가끔
+    return `
+      <div class="q" data-id="${q.id}">
+        <p><span class="tag">${tag}</span>Q${i + 1}. ${q.title}</p>
+        <div class="opts">${opts}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function selectedIndustry() {
+  const el = document.querySelector('input[name="industry"]:checked');
+  return el ? el.value : "제조";
+}
+
+function answer(id) {
+  const el = document.querySelector(`input[name="${id}"]:checked`);
+  return el ? Number(el.value) : 2;
+}
+
+function to100FromWeighted(weights) {
+  // each q 0~4, weighted average * 25
+  let sum = 0;
+  Object.keys(weights).forEach((qid) => {
+    sum += answer(qid) * weights[qid];
+  });
+  return Math.round(sum * 25);
+}
+
+function to100Ready() {
+  const ids = ["q6", "q7", "q8", "q9", "q10"];
+  const sum = ids.reduce((a, id) => a + answer(id), 0); // 0~20
+  return Math.round((sum / 20) * 100);
+}
+
+function pickActions(industry, p, r) {
+  const a = ACTIONS[industry];
+  const first = p >= 70 ? a.pressureHigh : a.pressureMid;
+  let second;
+  if (r < 40) second = a.readyLow;
+  else if (r < 70) second = a.readyMid;
+  else second = a.readyHigh;
+  // 중복 방지: 같으면 업종 기본 문장으로 교체
+  if (first === second) {
+    second = industry === "제조"
+      ? "견적 초안과 최종 단가 승인 담당자를 나누기"
+      : industry === "도소매"
+        ? "응대 지연이 나는 시간대를 기록해 병목부터 줄이기"
+        : "상담 전 기본 안내는 표준화하고, 상담 본문은 사람이 맡기";
+  }
+  return [first, second];
+}
+
+function diagnose() {
+  const industry = selectedIndustry();
+  const pressure = to100FromWeighted(PRESSURE_WEIGHT[industry]);
+  const ready = to100Ready();
+  const pb = bandPressure(pressure);
+  const rb = bandReady(ready);
+  const gap = pressure - ready;
+
+  document.getElementById("pressureScore").textContent = pressure;
+  document.getElementById("readyScore").textContent = ready;
+  const pBand = document.getElementById("pressureBand");
+  const rBand = document.getElementById("readyBand");
+  pBand.textContent = pb.text;
+  rBand.textContent = rb.text;
+  pBand.className = pb.cls;
+  rBand.className = rb.cls;
+
+  let verdict;
+  if (gap >= 25) {
+    verdict = `${industry} · 압박 ${pressure}점 / 준비 ${ready}점 · 격차가 큽니다. 도구 쇼핑보다 숫자·절차 정리가 먼저입니다.`;
+  } else if (pressure >= 70 && ready >= 70) {
+    verdict = `${industry} · 압박도 준비도 높은 편입니다. 이미 쓰는 자동화를 원가·마진 개선으로 연결할 차례입니다.`;
+  } else if (pressure < 40 && ready < 40) {
+    verdict = `${industry} · 당장 위기는 낮아 보여도, 반복 업무 기록만 쌓아 두어도 다음 단계가 쉬워집니다.`;
+  } else {
+    verdict = `${industry} · 압박 ${pressure}점 / 준비 ${ready}점 · 균형은 보통입니다. 업종 승부처부터 한 가지만 바꿔도 효과가 보입니다.`;
+  }
+
+  const summary = document.getElementById("summary");
+  summary.innerHTML = `${verdict}<span>${INDUSTRY_LINE[industry]}</span>`;
+
+  const todos = pickActions(industry, pressure, ready);
+  document.getElementById("todo").innerHTML = todos.map((t) => `<li>${t}</li>`).join("");
+  document.getElementById("meta").textContent =
+    `채점: 압박 Q1~Q5(업종 가중) · 준비 Q6~Q10(균등) · 각 문항 0~4점 → 100점 환산 · ${new Date().toLocaleString("ko-KR")}`;
+
+  const result = document.getElementById("result");
+  result.classList.add("show");
+  result.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function resetAll() {
+  document.querySelector('input[name="industry"][value="제조"]').checked = true;
+  renderQuiz();
+  document.getElementById("result").classList.remove("show");
+}
+
+renderQuiz();
+document.getElementById("btnCalc").addEventListener("click", diagnose);
+document.getElementById("btnReset").addEventListener("click", resetAll);
+document.getElementById("industryBox").addEventListener("change", () => {
+  document.getElementById("result").classList.remove("show");
+});
+</script>
+</body>
+</html>

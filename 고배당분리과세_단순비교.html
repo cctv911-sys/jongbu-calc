@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>고배당 분리과세 단순 비교 계산기</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #8b9cb3;
+      --accent: #3d8bfd;
+      --good: #3dd68c;
+      --warn: #f0b429;
+      --bad: #f07178;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #152030 0%, var(--bg) 100%);
+    }
+    header h1 { margin: 0 0 0.35rem; font-size: 1.25rem; font-weight: 600; }
+    header p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+    @media (min-width: 860px) {
+      main { grid-template-columns: 360px 1fr; align-items: start; }
+    }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+    }
+    section h2 {
+      margin: 0 0 0.85rem;
+      font-size: 0.95rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+    }
+    .field { margin-bottom: 0.75rem; }
+    .hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+    .meaning {
+      margin-top: 0.45rem;
+      padding: 0.55rem 0.65rem;
+      border-radius: 6px;
+      background: #0d121a;
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .meaning b { color: var(--text); font-weight: 600; }
+    input[type="text"], select {
+      width: 100%;
+      padding: 0.5rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #0d121a;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    input:focus, select:focus {
+      outline: 2px solid rgba(61, 139, 253, 0.35);
+      border-color: var(--accent);
+    }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.85rem;
+      color: var(--text);
+      margin: 0.4rem 0 0.8rem;
+    }
+    .check input { width: auto; }
+    .verdict {
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 1rem;
+      border: 1px solid var(--border);
+      background: #121a26;
+    }
+    .verdict.good { border-color: rgba(61, 214, 140, 0.45); }
+    .verdict.bad { border-color: rgba(240, 113, 120, 0.45); }
+    .verdict.same { border-color: rgba(240, 180, 41, 0.45); }
+    .verdict .tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      margin-bottom: 0.45rem;
+    }
+    .verdict.good .tag { background: rgba(61, 214, 140, 0.18); color: var(--good); }
+    .verdict.bad .tag { background: rgba(240, 113, 120, 0.18); color: var(--bad); }
+    .verdict.same .tag { background: rgba(240, 180, 41, 0.18); color: var(--warn); }
+    .verdict strong { font-size: 1.15rem; }
+    .grid2 {
+      display: grid;
+      gap: 0.75rem;
+    }
+    @media (min-width: 560px) {
+      .grid2 { grid-template-columns: 1fr 1fr; }
+    }
+    .card {
+      background: #121a26;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 0.95rem;
+    }
+    .card h3 {
+      margin: 0 0 0.55rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .amt {
+      font-size: 1.2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .rows { margin-top: 0.55rem; }
+    .rows div {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      padding: 0.22rem 0;
+      border-top: 1px dashed rgba(45, 58, 79, 0.8);
+      font-variant-numeric: tabular-nums;
+    }
+    .rows span:last-child { color: var(--text); text-align: right; }
+    .rows span:first-child { color: var(--muted); }
+    .diff {
+      margin-top: 0.85rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 8px;
+      background: #0d121a;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .diff b { font-variant-numeric: tabular-nums; }
+    .notes {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 0.85rem 0 0;
+      padding-left: 1.1rem;
+    }
+    .notes li { margin-bottom: 0.3rem; }
+    .rates {
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .rates table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.4rem;
+    }
+    .rates th, .rates td {
+      border-top: 1px solid var(--border);
+      padding: 0.28rem 0.2rem;
+      text-align: left;
+      font-weight: 400;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>고배당 분리과세 단순 비교</h1>
+    <p>비교과세·배당가산·배당세액공제까지 반영해, 분리 신청 vs 종합합산을 비교합니다. (참고용)</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>입력</h2>
+      <div class="field">
+        <label for="base">근로·사업 등 과세표준 (금융 제외, 원)</label>
+        <input id="base" type="text" inputmode="numeric" value="70,000,000" />
+        <div class="meaning">
+          <b>과세표준이란?</b><br />
+          세율(6~45%)을 곱하기 <b>직전</b> 금액입니다.<br />
+          <b>과세표준 = 종합소득금액 − 소득공제</b><br />
+          (인적공제·연금보험료공제·특별소득공제 등)<br /><br />
+          · 근로자: 연말정산·원천징수영수증의 <b>과세표준</b>에 가깝습니다.<br />
+          · 사업자: 소득금액에서 소득공제를 뺀 금액입니다.<br />
+          · 여기에는 배당·이자를 <b>넣지 마세요.</b> (아래에서 따로 입력)
+        </div>
+      </div>
+      <div class="field">
+        <label for="highDiv">고배당기업 배당 (가산대상, 원)</label>
+        <input id="highDiv" type="text" inputmode="numeric" value="30,000,000" />
+      </div>
+      <div class="field">
+        <label for="interest">기타 이자소득 (원)</label>
+        <input id="interest" type="text" inputmode="numeric" value="0" />
+      </div>
+      <div class="field">
+        <label for="otherDiv">기타 일반배당 (가산대상, 원)</label>
+        <input id="otherDiv" type="text" inputmode="numeric" value="0" />
+        <div class="hint">2천만 원 채움 순서: 이자 → 기타배당 → 고배당</div>
+      </div>
+      <div class="field">
+        <label for="grossRate">배당가산율</label>
+        <select id="grossRate">
+          <option value="0.10" selected>10% (2026.12.31까지 지급분)</option>
+          <option value="0.11">11% (2027.1.1 이후 지급분)</option>
+        </select>
+      </div>
+      <label class="check">
+        <input id="local" type="checkbox" checked />
+        지방소득세 10% 포함
+      </label>
+      <div class="rates">
+        <b style="color:var(--text)">반영 항목</b>
+        <table>
+          <tr><th>비교과세</th><td>①종합 vs ②분리 중 큰 금액</td></tr>
+          <tr><th>배당가산</th><td>2천만 초과 가산대상 배당 × 가산율</td></tr>
+          <tr><th>배당세액공제</th><td>min(가산액, ①−②)</td></tr>
+          <tr><th>고배당 분리</th><td>신청 시 가산·공제 없음</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>결과</h2>
+      <div id="verdict" class="verdict same">
+        <div class="tag">비교</div>
+        <div><strong id="verdictText">계산 중…</strong></div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>① 분리과세 신청</h3>
+          <div class="amt" id="sepTotal">-</div>
+          <div class="rows" id="sepRows"></div>
+        </div>
+        <div class="card">
+          <h3>② 신청 안 함 (종합합산)</h3>
+          <div class="amt" id="combTotal">-</div>
+          <div class="rows" id="combRows"></div>
+        </div>
+      </div>
+
+      <div class="diff" id="diffBox"></div>
+
+      <ul class="notes">
+        <li>금융소득종합과세 <b>비교과세(§62)</b>·<b>배당가산·배당세액공제(§17·§56)</b>를 단순화해 반영했습니다.</li>
+        <li>고배당을 분리 신청하면 그 배당은 2천만 판정·가산·공제에서 빠집니다.</li>
+        <li>기타 세액공제·감면·기납부세액·건보료는 미반영입니다.</li>
+        <li>실제 신고 전 세무사·홈택스 모의계산으로 확인하세요.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const won = (n) => Math.round(n).toLocaleString("ko-KR") + "원";
+    const parseWon = (s) => {
+      const n = Number(String(s).replace(/[^0-9.-]/g, ""));
+      return Number.isFinite(n) ? Math.max(0, n) : 0;
+    };
+    const formatInput = (el) => {
+      const n = parseWon(el.value);
+      el.value = n ? n.toLocaleString("ko-KR") : "0";
+    };
+
+    function comprehensiveTax(base) {
+      const b = Math.max(0, base);
+      if (b <= 14_000_000) return b * 0.06;
+      if (b <= 50_000_000) return 840_000 + (b - 14_000_000) * 0.15;
+      if (b <= 88_000_000) return 6_240_000 + (b - 50_000_000) * 0.24;
+      if (b <= 150_000_000) return 15_360_000 + (b - 88_000_000) * 0.35;
+      if (b <= 300_000_000) return 37_060_000 + (b - 150_000_000) * 0.38;
+      if (b <= 500_000_000) return 94_060_000 + (b - 300_000_000) * 0.40;
+      if (b <= 1_000_000_000) return 174_060_000 + (b - 500_000_000) * 0.42;
+      return 384_060_000 + (b - 1_000_000_000) * 0.45;
+    }
+
+    function highDivSeparateTax(amt) {
+      const a = Math.max(0, amt);
+      if (a <= 20_000_000) return a * 0.14;
+      if (a <= 300_000_000) return 2_800_000 + (a - 20_000_000) * 0.20;
+      if (a <= 5_000_000_000) return 58_800_000 + (a - 300_000_000) * 0.25;
+      return 1_233_800_000 + (a - 5_000_000_000) * 0.30;
+    }
+
+    /**
+     * 금융소득 + 다른소득 종합세액 (비교과세·배당가산·배당세액공제)
+     * fillOrder: 2천만 원 채움 순서 배열 of {type, amt}
+     *   type: 'interest' | 'nogross' | 'gross'
+     */
+    function financialBundleTax(otherBase, parts, grossUpRate) {
+      const interest = parts.interest || 0;
+      const nogross = parts.nogross || 0;
+      const grossDiv = parts.gross || 0;
+      const fin = interest + nogross + grossDiv;
+
+      if (fin <= 0) {
+        const t = comprehensiveTax(otherBase);
+        return {
+          national: t,
+          otherTax: t,
+          finWithhold: 0,
+          method1: t,
+          method2: t,
+          calculated: t,
+          grossUp: 0,
+          credit: 0,
+          mode: "none",
+        };
+      }
+
+      if (fin <= 20_000_000) {
+        const otherTax = comprehensiveTax(otherBase);
+        const finWithhold = fin * 0.14;
+        return {
+          national: otherTax + finWithhold,
+          otherTax,
+          finWithhold,
+          method1: otherTax + finWithhold,
+          method2: otherTax + finWithhold,
+          calculated: otherTax + finWithhold,
+          grossUp: 0,
+          credit: 0,
+          mode: "withhold14",
+        };
+      }
+
+      // 2천만 채움: 이자 → 비가산배당 → 가산대상배당
+      let remain = 20_000_000;
+      const eat = (amt) => {
+        const used = Math.min(amt, remain);
+        remain -= used;
+        return amt - used;
+      };
+      eat(interest);
+      eat(nogross);
+      const grossExcess = eat(grossDiv);
+
+      const grossUp = grossExcess * grossUpRate;
+      const excessFin = fin - 20_000_000;
+
+      // ① 종합과세방식
+      const method1Base = otherBase + excessFin + grossUp;
+      const method1 = comprehensiveTax(method1Base) + 20_000_000 * 0.14;
+
+      // ② 분리과세방식
+      const method2 = fin * 0.14 + comprehensiveTax(otherBase);
+
+      const calculated = Math.max(method1, method2);
+      const credit = Math.min(grossUp, Math.max(0, calculated - method2));
+      const national = calculated - credit;
+
+      return {
+        national,
+        otherTax: comprehensiveTax(otherBase),
+        finWithhold: 0,
+        method1,
+        method2,
+        calculated,
+        grossUp,
+        credit,
+        grossExcess,
+        method1Base,
+        mode: "comprehensive",
+      };
+    }
+
+    function withLocal(tax, includeLocal) {
+      return includeLocal ? tax * 1.1 : tax;
+    }
+
+    function rowsHtml(items) {
+      return items
+        .filter((x) => x)
+        .map(([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`)
+        .join("");
+    }
+
+    function calc() {
+      const base = parseWon(document.getElementById("base").value);
+      const high = parseWon(document.getElementById("highDiv").value);
+      const interest = parseWon(document.getElementById("interest").value);
+      const otherDiv = parseWon(document.getElementById("otherDiv").value);
+      const grossRate = Number(document.getElementById("grossRate").value);
+      const local = document.getElementById("local").checked;
+      const L = (t) => withLocal(t, local);
+
+      // ① 고배당 분리 신청: 고배당은 특례세율, 나머지 금융만 묶음
+      const sepBundle = financialBundleTax(
+        base,
+        { interest, nogross: 0, gross: otherDiv },
+        grossRate
+      );
+      const sepHigh = highDivSeparateTax(high);
+      const sepNat = sepBundle.national + sepHigh;
+      const sepTotal = L(sepNat);
+
+      // ② 미신청: 고배당+기타배당을 가산대상 배당으로 합산
+      // 채움 순서상 고배당을 기타배당 다음에 두기 위해 gross를 otherDiv+high로 합치되
+      // 세부 채움은 interest → otherDiv → high 가 되도록 parts를 순차 eat하는
+      // 별도 로직이 필요. financialBundleTax는 gross를 한 덩어리로 먹으므로
+      // otherDiv와 high를 구분해 다시 계산.
+      const comb = financialBundleTaxOrdered(base, interest, otherDiv, high, grossRate);
+      const combNat = comb.national;
+      const combTotal = L(combNat);
+
+      document.getElementById("sepTotal").textContent = won(sepTotal);
+      document.getElementById("combTotal").textContent = won(combTotal);
+
+      document.getElementById("sepRows").innerHTML = rowsHtml([
+        ["고배당 분리세액", won(sepHigh)],
+        ["나머지 산출(비교후)", won(sepBundle.calculated)],
+        ["배당가산액", won(sepBundle.grossUp)],
+        ["배당세액공제", "−" + won(sepBundle.credit)],
+        ["국세 합계", won(sepNat)],
+        local ? ["지방포함 합계", won(sepTotal)] : null,
+        [
+          "모드",
+          sepBundle.mode === "withhold14"
+            ? "기타금융 원천14%"
+            : sepBundle.mode === "none"
+            ? "금융 없음"
+            : "비교과세",
+        ],
+      ]);
+
+      document.getElementById("combRows").innerHTML = rowsHtml([
+        ["① 종합방식", won(comb.method1)],
+        ["② 분리방식", won(comb.method2)],
+        ["비교 후 산출", won(comb.calculated)],
+        ["배당가산액", won(comb.grossUp)],
+        ["배당세액공제", "−" + won(comb.credit)],
+        ["국세 합계", won(combNat)],
+        local ? ["지방포함 합계", won(combTotal)] : null,
+        [
+          "모드",
+          comb.mode === "withhold14"
+            ? "금융 원천14%"
+            : comb.mode === "none"
+            ? "금융 없음"
+            : "비교과세",
+        ],
+      ]);
+
+      const diff = combTotal - sepTotal;
+      const verdict = document.getElementById("verdict");
+      const verdictText = document.getElementById("verdictText");
+      const diffBox = document.getElementById("diffBox");
+
+      if (Math.abs(diff) < 1) {
+        verdict.className = "verdict same";
+        verdictText.textContent = "세 부담이 거의 같습니다";
+        diffBox.innerHTML = `차이 <b>${won(0)}</b> · 배당세액공제 반영 후`;
+      } else if (diff > 0) {
+        verdict.className = "verdict good";
+        verdictText.textContent = "분리과세 신청이 유리";
+        diffBox.innerHTML = `신청 시 약 <b style="color:var(--good)">${won(diff)}</b> 절감 · 미신청 쪽 배당세액공제 ${won(comb.credit)} 반영`;
+      } else {
+        verdict.className = "verdict bad";
+        verdictText.textContent = "신청하지 않는 편이 유리";
+        diffBox.innerHTML = `신청 시 약 <b style="color:var(--bad)">${won(-diff)}</b> 더 부담 · 미신청 쪽 배당세액공제 ${won(comb.credit)}이 더 클 수 있음`;
+      }
+    }
+
+    /** interest → otherDiv → highDiv 순으로 2천만 채움 */
+    function financialBundleTaxOrdered(otherBase, interest, otherDiv, highDiv, grossUpRate) {
+      const fin = interest + otherDiv + highDiv;
+      if (fin <= 0) {
+        const t = comprehensiveTax(otherBase);
+        return {
+          national: t, method1: t, method2: t, calculated: t,
+          grossUp: 0, credit: 0, mode: "none",
+        };
+      }
+      if (fin <= 20_000_000) {
+        const otherTax = comprehensiveTax(otherBase);
+        const total = otherTax + fin * 0.14;
+        return {
+          national: total, method1: total, method2: total, calculated: total,
+          grossUp: 0, credit: 0, mode: "withhold14",
+        };
+      }
+
+      let remain = 20_000_000;
+      const eat = (amt) => {
+        const used = Math.min(amt, remain);
+        remain -= used;
+        return amt - used;
+      };
+      eat(interest);
+      const otherDivExcess = eat(otherDiv);
+      const highExcess = eat(highDiv);
+      // 가산대상 = otherDiv + highDiv 중 2천만 초과분
+      const grossExcess = otherDivExcess + highExcess;
+      const grossUp = grossExcess * grossUpRate;
+      const excessFin = fin - 20_000_000;
+
+      const method1 = comprehensiveTax(otherBase + excessFin + grossUp) + 20_000_000 * 0.14;
+      const method2 = fin * 0.14 + comprehensiveTax(otherBase);
+      const calculated = Math.max(method1, method2);
+      const credit = Math.min(grossUp, Math.max(0, calculated - method2));
+
+      return {
+        national: calculated - credit,
+        method1,
+        method2,
+        calculated,
+        grossUp,
+        credit,
+        mode: "comprehensive",
+      };
+    }
+
+    const moneyIds = ["base", "highDiv", "interest", "otherDiv"];
+    moneyIds.forEach((id, i) => {
+      const el = document.getElementById(id);
+      el.addEventListener("blur", () => {
+        formatInput(el);
+        calc();
+      });
+      el.addEventListener("input", calc);
+      el.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        formatInput(el);
+        calc();
+        const nextId = moneyIds[i + 1];
+        if (nextId) {
+          document.getElementById(nextId).focus();
+          document.getElementById(nextId).select();
+        } else {
+          el.blur();
+          document.getElementById("grossRate").focus();
+        }
+      });
+    });
+    document.getElementById("grossRate").addEventListener("change", calc);
+    document.getElementById("local").addEventListener("change", calc);
+
+    moneyIds.forEach((id) => formatInput(document.getElementById(id)));
+    calc();
+  </script>
+</body>
+</html>

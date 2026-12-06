@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1주택 양도세 시점·유형 비교 계산기</title>
+<meta name="description" content="1세대 1주택 양도소득세를 2026·2027·2028·2029년 시점으로 비교하고 유형을 판정합니다. 장기거주 소득공제·기본공제 통과본(공포 전) 참고용.">
+<style>
+  :root {
+    --navy: #051C2C;
+    --ink: #333;
+    --muted: #666;
+    --line: #CCCCCC;
+    --bg: #F7F8FA;
+    --card: #fff;
+    --gray: #F2F2F2;
+    --alt: #F8F8F8;
+    --link: #006BA6;
+    --ok: #0b6b3a;
+    --okbg: #e8f6ef;
+    --warnbg: #F2F2F2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--bg);
+    font-family: Arial, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  header, main { width: min(860px, calc(100% - 32px)); margin: 0 auto; }
+  header { padding: 28px 0 10px; }
+  .eyebrow {
+    margin: 0 0 8px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    margin: 0 0 10px;
+    padding-bottom: 14px;
+    border-bottom: 3px solid var(--navy);
+    font-family: Georgia, "Times New Roman", Batang, serif;
+    font-size: 26px;
+    line-height: 1.35;
+    color: var(--navy);
+  }
+  .lead { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 18px 18px 10px;
+    margin: 14px 0;
+  }
+  h2 {
+    margin: 0 0 14px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--line);
+    font-family: Georgia, "Times New Roman", Batang, serif;
+    font-size: 18px;
+    color: var(--navy);
+  }
+  h3 { margin: 16px 0 8px; font-size: 14px; color: var(--navy); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
+  }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .unit-wrap { position: relative; }
+  .unit-wrap input { padding-right: 48px; }
+  .unit {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  input, select {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 9px 10px;
+  }
+  input:focus, select:focus { outline: 2px solid rgba(5,28,44,.25); border-color: var(--navy); }
+  .field { margin-bottom: 12px; }
+  .hint { margin: 0 0 12px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .check {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 14px;
+    margin: 4px 0 14px;
+  }
+  .check input { width: auto; margin-top: 3px; }
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  @media (max-width: 640px) {
+    .btn-row { grid-template-columns: 1fr; }
+  }
+  .btn {
+    display: inline-block;
+    border: 0;
+    background: var(--navy);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    padding: 12px 18px;
+    border-radius: 4px;
+    cursor: pointer;
+    width: 100%;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn.secondary {
+    background: #fff;
+    color: var(--navy);
+    border: 1px solid var(--navy);
+  }
+  .verdict {
+    border-top: 3px solid var(--navy);
+    background: var(--gray);
+    padding: 16px 18px;
+    margin: 14px 0;
+  }
+  .verdict .k {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--navy);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .verdict .title { font-size: 18px; font-weight: 700; color: var(--navy); margin: 0 0 6px; }
+  .verdict .sub { margin: 0; color: var(--muted); font-size: 14px; }
+  .best {
+    margin: 10px 0 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin: 0 0 8px;
+  }
+  th {
+    background: var(--navy);
+    color: #fff;
+    text-align: left;
+    padding: 10px 10px;
+    border: 1px solid var(--navy);
+    font-weight: 700;
+  }
+  td {
+    padding: 10px 10px;
+    border: 1px solid var(--line);
+    vertical-align: top;
+  }
+  tr.alt td { background: var(--alt); }
+  tr.best-row td { background: var(--okbg); font-weight: 700; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .err {
+    display: none;
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    background: #fff5f5;
+    border-top: 2px solid #a33;
+    color: #642;
+    font-size: 13px;
+  }
+  .err.show { display: block; }
+  .note {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    background: var(--gray);
+    border-top: 2px solid var(--navy);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  footer {
+    width: min(860px, calc(100% - 32px));
+    margin: 8px auto 40px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .sig { color: var(--navy); font-weight: 700; font-size: 13px; margin: 0 0 10px; }
+  details { margin: 12px 0 0; font-size: 13px; }
+  details summary { cursor: pointer; color: var(--navy); font-weight: 700; }
+  .steps { margin: 8px 0 0; padding: 0; list-style: none; }
+  .steps li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 12px;
+  }
+  .steps span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">Tax calculator · 2026</p>
+  <h1>1주택 양도세 시점·유형 비교</h1>
+  <p class="lead">1세대 1주택·장기공제 중심. 연도를 미루면 <b>보유는 1년씩</b> 늘리고, <b>거주는 옵션</b>입니다. 집값은 고정합니다. 다주택 중과는 다루지 않습니다.</p>
+  <p class="lead">2026.12.2. 국회 본회의 의결(공포 전) 기준 · 참고용</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>입력</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="sale">양도가액</label>
+        <div class="unit-wrap">
+          <input id="sale" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="예) 2000000000" value="2000000000">
+          <span class="unit">원</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="acq">취득가액</label>
+        <div class="unit-wrap">
+          <input id="acq" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="예) 800000000" value="800000000">
+          <span class="unit">원</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="exp">필요경비 (선택)</label>
+        <div class="unit-wrap">
+          <input id="exp" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="예) 0" value="0">
+          <span class="unit">원</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="hold">보유기간 (2026년 양도 기준)</label>
+        <div class="unit-wrap">
+          <input id="hold" type="number" min="0" max="50" step="1" placeholder="예) 10" value="10">
+          <span class="unit">년</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="live">거주기간 통산 (2026년 양도 기준)</label>
+        <div class="unit-wrap">
+          <input id="live" type="number" min="0" max="50" step="1" placeholder="예) 4" value="4">
+          <span class="unit">년</span>
+        </div>
+      </div>
+    </div>
+    <p class="hint">금액은 <b>원 단위</b>로 그대로 넣습니다. 20억 = 2000000000. Enter로 다음 칸, 마지막 칸 Enter면 계산합니다. 2027·2028·2029는 보유 +1·+2·+3년. 집값은 고정합니다.</p>
+    <label class="check">
+      <input id="liveGrow" type="checkbox">
+      <span>연도 미룰 때 거주도 +1년씩 (계속 거주 가정)</span>
+    </label>
+    <label class="check">
+      <input id="acqAdj" type="checkbox" checked>
+      <span>취득 당시 조정대상지역 주택 (비과세 시 2년 거주 필요)</span>
+    </label>
+    <div id="err" class="err"></div>
+    <div class="btn-row">
+      <button type="button" class="btn secondary" id="clear">전체삭제</button>
+      <button type="button" class="btn" id="run">시점·유형 비교하기</button>
+    </div>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2>결과</h2>
+    <div class="verdict">
+      <div class="k">유형 판정</div>
+      <p class="title" id="typeTitle">—</p>
+      <p class="sub" id="typeSub">—</p>
+      <p class="best" id="bestLine">—</p>
+    </div>
+
+    <h3>연도별 세액 (지방소득세 포함)</h3>
+    <div class="note" style="margin-top:0;margin-bottom:12px;" id="cmpNote">보유는 연도마다 늘리고, 거주는 옵션, 집값은 고정합니다.</div>
+    <table>
+      <thead>
+        <tr>
+          <th>양도 연도</th>
+          <th class="num">보유·거주</th>
+          <th class="num">공제율</th>
+          <th class="num">공제액 한도</th>
+          <th class="num">기본공제</th>
+          <th class="num">세액 합계</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+
+    <details>
+      <summary>계산 내역 펼치기</summary>
+      <div id="detail"></div>
+    </details>
+
+    <div class="note">
+      계산기는 후보를 좁힙니다. <b>세대·주택 수·잔금일·증빙이 맞는지는 다음입니다.</b><br>
+      단기 양도(보유 2년 미만)·다주택 중과·일시적 2주택·겸용주택은 범위 밖입니다.
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p class="sig">김한우 세무사 · 세무법인 메가넷 경기본부</p>
+  <p>2026년 12월 · 국회 본회의 의결(공포 전) · 소득세법 제95조·제103조 · 일반 안내</p>
+  <p>※ 개별 신고·자문을 대체하지 않습니다. 세액은 가상·단순화 계산이며, 공포 문안·시행령·사실관계에 따라 달라질 수 있습니다.</p>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var 억 = 1e8;
+  var FIELD_ORDER = ["sale", "acq", "exp", "hold", "live"];
+  var BRACKETS = [
+    [14000000, 0.06], [50000000, 0.15], [88000000, 0.24], [150000000, 0.35],
+    [300000000, 0.38], [500000000, 0.40], [1000000000, 0.42], [Infinity, 0.45]
+  ];
+  var LABELS = { "26": "2026", "27": "2027", "28": "2028", "29": "2029~" };
+  var ORDER = ["26", "27", "28", "29"];
+  var YEAR_OFFSET = { "26": 0, "27": 1, "28": 2, "29": 3 };
+
+  var TYPE = {
+    1: {
+      title: "유형 ① — 12억 이하 비과세",
+      line: "시점으로 급할 일이 거의 없습니다. 매도 시점은 이사·가격·취득세가 본체입니다."
+    },
+    2: {
+      title: "유형 ② — 장기 실거주 · 한도 미달",
+      line: "연도별 세액 차이가 작아 급매 이유가 약합니다. 공제액이 10억을 넘기 시작하는지만 같이 보십시오."
+    },
+    3: {
+      title: "유형 ③ — 보유만 길고 거주는 짧음",
+      line: "보유 공제가 줄어드는 효과가 큽니다. 가격이 비슷하면 2026~2027년(잔금 기준)이 유리한 경우가 많습니다."
+    },
+    4: {
+      title: "유형 ④ — 초고가 · 공제액 한도 걸림",
+      line: "장기 실거주라도 2029년 한도 10억에 잘립니다. 2027~2028년이 유리한 경우가 많습니다."
+    },
+    5: {
+      title: "유형 ⑤ — 12억을 살짝 넘는 집",
+      line: "연도 차이가 작을 수 있습니다. 세액만 보고 급매할 유형은 아닙니다."
+    },
+    6: {
+      title: "유형 ⑥ — 거주를 더 채울 여지",
+      line: "한도에 안 걸리면 거주 추가를 검토할 수 있습니다. 이미 한도면 유형 ④로 보십시오."
+    }
+  };
+
+  function incomeTax(base) {
+    if (base <= 0) return 0;
+    var tax = 0, prev = 0, i, cap, rate;
+    for (i = 0; i < BRACKETS.length; i++) {
+      cap = BRACKETS[i][0];
+      rate = BRACKETS[i][1];
+      if (base > cap) { tax += (cap - prev) * rate; prev = cap; }
+      else { tax += (base - prev) * rate; break; }
+    }
+    return Math.floor(tax);
+  }
+
+  function ltdRate(timing, holdY, liveY) {
+    if (holdY < 3) return { hold: 0, live: 0, total: 0, weak: true, reason: "hold3" };
+    var pref = liveY >= 2;
+    var hold = 0, live = 0;
+    if (pref) {
+      if (timing === "26" || timing === "27") {
+        hold = Math.min(holdY * 0.04, 0.40);
+        live = Math.min(liveY * 0.04, 0.40);
+      } else if (timing === "28") {
+        hold = Math.min(holdY * 0.02, 0.20);
+        live = Math.min(liveY * 0.06, 0.60);
+      } else {
+        hold = 0;
+        live = Math.min(liveY * 0.08, 0.80);
+      }
+    } else {
+      // 거주 2년 미만: 현행 표1 성격(보유 연 2%·최대 30%). 개정 후 세부는 시행령 확인.
+      if (timing === "26" || timing === "27") hold = Math.min(holdY * 0.02, 0.30);
+      else if (timing === "28") hold = Math.min(holdY * 0.01, 0.15);
+      else hold = 0;
+      return { hold: hold, live: 0, total: hold, weak: true, reason: "live2" };
+    }
+    var total = Math.min(hold + live, 0.80);
+    return { hold: hold, live: live, total: total, weak: false, reason: "" };
+  }
+
+  function ltdCap(timing) {
+    if (timing === "28") return 20 * 억;
+    if (timing === "29") return 10 * 억;
+    return Infinity;
+  }
+
+  function basicDeduction(timing, liveY, sale) {
+    if (timing !== "26" && liveY >= 10 && sale <= 30 * 억) return 25000000; // 2,500만원
+    return 2500000; // 250만원
+  }
+
+  function won(n) {
+    if (!isFinite(n)) return "—";
+    return Math.round(n).toLocaleString("ko-KR") + "원";
+  }
+
+  function pct(x) {
+    return (Math.round(x * 1000) / 10).toFixed(1).replace(/\.0$/, "") + "%";
+  }
+
+  function parseWon(v) {
+    var s = String(v == null ? "" : v).replace(/[^\d]/g, "");
+    if (!s) return 0;
+    return Number(s);
+  }
+
+  function formatWonInput(el) {
+    var n = parseWon(el.value);
+    el.value = n ? n.toLocaleString("ko-KR") : "";
+  }
+
+  function yearsFor(inp, timing) {
+    var off = YEAR_OFFSET[timing] || 0;
+    var holdY = inp.hold + off;
+    var liveY = inp.liveGrow ? inp.live + off : inp.live;
+    if (liveY > holdY) liveY = holdY;
+    return { hold: holdY, live: liveY, offset: off };
+  }
+
+  function calcOne(inp, timing) {
+    var sale = inp.sale, acq = inp.acq, exp = inp.exp;
+    var y = yearsFor(inp, timing);
+    var holdY = y.hold, liveY = y.live;
+    var gain = Math.max(0, sale - acq - exp);
+    var exemptOk = holdY >= 2 && (!inp.acqAdj || liveY >= 2) && sale <= 12 * 억;
+    if (exemptOk) {
+      return {
+        timing: timing, exempt: true, gain: gain, taxableGain: 0,
+        holdY: holdY, liveY: liveY,
+        rate: ltdRate(timing, holdY, liveY), ltdAmt: 0, ltdRaw: 0, capHit: false,
+        basic: 0, base: 0, incomeTax: 0, local: 0, total: 0
+      };
+    }
+    // 비과세 미충족이면 전액 과세 대상 차익. 고가 비율은 정수 나눗셈(부동소수 오차 방지).
+    var oneHouseHigh = holdY >= 2 && (!inp.acqAdj || liveY >= 2) && sale > 12 * 억;
+    var highRatio = oneHouseHigh ? (sale - 12 * 억) / sale : 1;
+    var taxableGain = oneHouseHigh ? Math.floor(gain * (sale - 12 * 억) / sale) : gain;
+    var rate = ltdRate(timing, holdY, liveY);
+    var ltdRaw = Math.floor(taxableGain * rate.total);
+    var cap = ltdCap(timing);
+    var ltdAmt = Math.min(ltdRaw, cap);
+    var basic = basicDeduction(timing, liveY, sale);
+    var base = Math.max(0, taxableGain - ltdAmt - basic);
+    var it = incomeTax(base);
+    var loc = Math.floor(it * 0.1);
+    return {
+      timing: timing, exempt: false, gain: gain, taxableGain: taxableGain,
+      holdY: holdY, liveY: liveY,
+      oneHouseHigh: oneHouseHigh, highRatio: highRatio,
+      rate: rate, ltdAmt: ltdAmt, ltdRaw: ltdRaw, capHit: ltdRaw > cap && isFinite(cap),
+      basic: basic, base: base, incomeTax: it, local: loc, total: it + loc
+    };
+  }
+
+  function classify(inp, rows) {
+    var r0 = rows[0];
+    if (r0.exempt) return 1;
+
+    var r29 = rows.filter(function (r) { return r.timing === "29"; })[0];
+    var taxes = rows.map(function (r) { return r.total; });
+    var tmax = Math.max.apply(null, taxes);
+    var tmin = Math.min.apply(null, taxes);
+    var spread = tmax - tmin;
+
+    if (r29 && r29.capHit) return 4;
+    if (inp.hold - inp.live >= 3) return 3;
+    if (inp.sale > 12 * 억 && inp.sale <= 13 * 억 && spread < 5e6) return 5;
+    if (inp.live >= 8 && spread < Math.max(tmin * 0.08, 3e6)) return 2;
+    if (inp.hold - inp.live >= 2) return 3;
+    if (inp.live < 10 && r29 && !r29.capHit && spread > Math.max(tmin * 0.1, 5e6)) return 6;
+    if (inp.live >= 6) return 2;
+    return 3;
+  }
+
+  function showErr(msg) {
+    var el = document.getElementById("err");
+    el.textContent = msg;
+    el.classList.add("show");
+  }
+  function hideErr() {
+    var el = document.getElementById("err");
+    el.textContent = "";
+    el.classList.remove("show");
+  }
+
+  function readInp() {
+    return {
+      sale: parseWon(document.getElementById("sale").value),
+      acq: parseWon(document.getElementById("acq").value),
+      exp: parseWon(document.getElementById("exp").value),
+      hold: Math.floor(Number(document.getElementById("hold").value) || 0),
+      live: Math.floor(Number(document.getElementById("live").value) || 0),
+      liveGrow: document.getElementById("liveGrow").checked,
+      acqAdj: document.getElementById("acqAdj").checked
+    };
+  }
+
+  function clearAll() {
+    hideErr();
+    document.getElementById("sale").value = "";
+    document.getElementById("acq").value = "";
+    document.getElementById("exp").value = "";
+    document.getElementById("hold").value = "";
+    document.getElementById("live").value = "";
+    document.getElementById("liveGrow").checked = false;
+    document.getElementById("acqAdj").checked = false;
+    document.getElementById("result").hidden = true;
+    document.getElementById("tbody").innerHTML = "";
+    document.getElementById("detail").innerHTML = "";
+    document.getElementById("sale").focus();
+  }
+
+  function render() {
+    hideErr();
+    var inp = readInp();
+    if (inp.sale <= 0) return showErr("양도가액을 입력해 주세요.");
+    if (inp.acq < 0) return showErr("취득가액을 확인해 주세요.");
+    if (inp.sale < inp.acq) return showErr("양도가액이 취득가액보다 작습니다.");
+    if (inp.hold < 0 || inp.live < 0) return showErr("보유·거주 기간을 확인해 주세요.");
+    if (inp.live > inp.hold) return showErr("거주기간이 보유기간보다 길 수 없습니다.");
+    if (inp.hold < 2) {
+      return showErr("보유 2년 미만은 단기 양도 세율 구간입니다. 이 계산기(장기공제·시점 비교) 범위가 아닙니다.");
+    }
+
+    var rows = ORDER.map(function (t) { return calcOne(inp, t); });
+    var typeId = classify(inp, rows);
+    var type = TYPE[typeId];
+    var best = rows.reduce(function (a, b) { return b.total < a.total ? b : a; }, rows[0]);
+
+    document.getElementById("result").hidden = false;
+    document.getElementById("typeTitle").textContent = type.title;
+    document.getElementById("typeSub").textContent = type.line;
+    document.getElementById("cmpNote").textContent = inp.liveGrow
+      ? "보유·거주를 연도마다 +1년(계속 거주), 집값은 고정합니다."
+      : "보유만 연도마다 +1년, 거주는 입력값 고정, 집값은 고정합니다.";
+
+    if (rows[0].exempt) {
+      document.getElementById("bestLine").textContent = "네 시점 모두 세액 0원(비과세)입니다.";
+    } else {
+      document.getElementById("bestLine").textContent =
+        "비교 기준 최저 시점: " + LABELS[best.timing] + " · " + won(best.total);
+    }
+
+    var tb = document.getElementById("tbody");
+    tb.innerHTML = rows.map(function (r, i) {
+      var cls = (i % 2 ? "alt " : "") + (r.timing === best.timing ? "best-row" : "");
+      var capTxt = r.timing === "28" ? "20억" : r.timing === "29" ? "10억" : "없음";
+      var rateTxt = r.exempt ? "—" : pct(r.rate.total);
+      var mark = r.timing === best.timing ? " (최저)" : "";
+      var yl = r.holdY + "년 / " + r.liveY + "년";
+      return "<tr class=\"" + cls + "\"><td>" + LABELS[r.timing] + mark + "</td>" +
+        "<td class=\"num\">" + yl + "</td>" +
+        "<td class=\"num\">" + rateTxt + "</td>" +
+        "<td class=\"num\">" + capTxt + "</td>" +
+        "<td class=\"num\">" + (r.exempt ? "—" : won(r.basic)) + "</td>" +
+        "<td class=\"num\">" + won(r.total) + "</td></tr>";
+    }).join("");
+
+    var detail = document.getElementById("detail");
+    detail.innerHTML = rows.map(function (r) {
+      var bits = [];
+      bits.push("<h3>" + LABELS[r.timing] + "</h3><ul class=\"steps\">");
+      bits.push("<li><span>적용 보유·거주</span><span>" + r.holdY + "년 / " + r.liveY + "년</span></li>");
+      bits.push("<li><span>양도차익</span><span>" + won(r.gain) + "</span></li>");
+      bits.push("<li><span>과세 대상 차익</span><span>" + won(r.taxableGain) + "</span></li>");
+      if (!r.exempt) {
+        bits.push("<li><span>공제율 (보유 " + pct(r.rate.hold) + " + 거주 " + pct(r.rate.live) + ")</span><span>" + pct(r.rate.total) + "</span></li>");
+        bits.push("<li><span>장기공제액" + (r.capHit ? " (한도 적용)" : "") + "</span><span>" + won(r.ltdAmt) + "</span></li>");
+        bits.push("<li><span>기본공제</span><span>" + won(r.basic) + "</span></li>");
+        bits.push("<li><span>과세표준</span><span>" + won(r.base) + "</span></li>");
+        bits.push("<li><span>소득세</span><span>" + won(r.incomeTax) + "</span></li>");
+        bits.push("<li><span>지방소득세</span><span>" + won(r.local) + "</span></li>");
+      }
+      bits.push("<li><span><b>합계</b></span><span><b>" + won(r.total) + "</b></span></li></ul>");
+      return bits.join("");
+    }).join("");
+
+    document.getElementById("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  document.getElementById("run").addEventListener("click", render);
+  document.getElementById("clear").addEventListener("click", clearAll);
+
+  FIELD_ORDER.forEach(function (id, idx) {
+    var el = document.getElementById(id);
+    el.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (idx < FIELD_ORDER.length - 1) {
+        document.getElementById(FIELD_ORDER[idx + 1]).focus();
+        document.getElementById(FIELD_ORDER[idx + 1]).select();
+      } else {
+        render();
+      }
+    });
+  });
+
+  ["sale", "acq", "exp"].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener("blur", function () { formatWonInput(el); });
+    el.addEventListener("focus", function () {
+      var n = parseWon(el.value);
+      el.value = n ? String(n) : "";
+      el.select();
+    });
+    formatWonInput(el);
+  });
+})();
+</script>
+</body>
+</html>

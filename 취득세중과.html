@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>취득세 중과 계산기</title>
+<style>
+  :root {
+    --ink: #1c1915;
+    --muted: #5e584f;
+    --paper: #f3efe6;
+    --card: #fffcf7;
+    --line: #e3d9c8;
+    --ok: #1d6b43;
+    --okbg: #e7f4ec;
+    --warn: #8a5a12;
+    --warnbg: #f8efd8;
+    --heavy: #8f2d2d;
+    --heavybg: #f8e8e6;
+    --link: #0b5fff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.55;
+  }
+  header, main, footer { width: min(720px, calc(100% - 28px)); margin: 0 auto; }
+  header { padding: 24px 0 8px; }
+  h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.03em; }
+  h2 { margin: 0 0 12px; font-size: 17px; }
+  .lead { color: var(--muted); font-size: 15px; margin: 0 0 8px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    margin: 14px 0;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  select, input[type="number"], input[type="date"] {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #d5cbb8;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .check {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 14px;
+    margin: 10px 0;
+  }
+  .check input { margin-top: 3px; flex-shrink: 0; }
+  .check span { color: var(--ink); }
+  .check small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .hidden { display: none !important; }
+  .sum { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .pill {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-right: 6px;
+  }
+  .pill-heavy { color: var(--heavy); background: var(--heavybg); }
+  .pill-ok { color: var(--ok); background: var(--okbg); }
+  .pill-warn { color: var(--warn); background: var(--warnbg); }
+  .row-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0e9dc;
+    font-size: 14px;
+  }
+  .row-line:last-child { border-bottom: 0; }
+  .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  .reason {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: #f5f7fb;
+    border-left: 4px solid var(--link);
+    font-size: 14px;
+  }
+  ul.notes { margin: 8px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
+  ul.notes li { margin: 4px 0; }
+  footer { padding: 8px 0 28px; font-size: 12px; color: var(--muted); }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>취득세 중과 계산기</h1>
+  <p class="lead">개인·법인 <b>매매·증여</b> — 주택(1~3%·8%·12%·3.5%)과 <b>법인 본점·지점용 건물·토지</b>(표준 4%·대도시 5년 8% 등)의 <b>본세·교육세·농특</b>을 계산합니다. <b>구청·위택스 고지가 최종</b>입니다.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>취득 구분</h2>
+    <label for="mode">유형</label>
+    <select id="mode">
+      <option value="ind_buy">개인 — 매매(유상)</option>
+      <option value="ind_gift">개인 — 증여(무상)</option>
+      <option value="corp_buy">법인 — 매매(유상)</option>
+      <option value="corp_gift">법인 — 증여(무상)</option>
+    </select>
+  </section>
+
+  <section class="card">
+    <h2 id="secAmountTitle">금액·주택</h2>
+    <div class="grid">
+      <div class="hidden" id="wrapCorpAsset">
+        <label for="corpAsset">취득 물건 (법인)</label>
+        <select id="corpAsset">
+          <option value="housing">주택</option>
+          <option value="building">건축물·토지 (농지外, 표준 4%)</option>
+          <option value="farmland">농지 (표준 3%)</option>
+        </select>
+      </div>
+      <div>
+        <label for="price">시가인정액(취득가) — 만원</label>
+        <input id="price" type="number" min="0" step="100" value="50000" inputmode="numeric">
+      </div>
+      <div id="wrapArea">
+        <label for="area">전용면적 — ㎡ (주택)</label>
+        <input id="area" type="number" min="0" step="0.01" value="84" inputmode="decimal">
+      </div>
+      <div id="wrapPublic">
+        <label for="publicPrice">공시가격(시가표준액) — 만원</label>
+        <input id="publicPrice" type="number" min="0" step="100" value="45000" inputmode="numeric">
+        <p class="note" style="margin-top:4px;">증여 12% 판정·법인 저가주택 판정에 씁니다.</p>
+      </div>
+      <div id="wrapRegion">
+        <label for="region">주택 소재 (저가주택 판정)</label>
+        <select id="region">
+          <option value="metro">수도권</option>
+          <option value="nonmetro">수도권 밖</option>
+        </select>
+      </div>
+      <div id="wrapAdjust">
+        <label class="check" style="margin:0;">
+          <input type="checkbox" id="adjust" checked>
+          <span>조정대상지역 (주택·증여 12%)</span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="panelIndBuy">
+    <h2>개인 매매</h2>
+    <label for="homes">취득 후 같은 세대 주택 수(이번 포함)</label>
+    <select id="homes">
+      <option value="1">1주택</option>
+      <option value="2">2주택</option>
+      <option value="3">3주택</option>
+      <option value="4">4주택 이상</option>
+    </select>
+    <label class="check" id="wrapTemp2">
+      <input type="checkbox" id="temp2">
+      <span>일시적 2주택(이사·취업 등) — 기한 내 종전 주택 처분 예정</span>
+      <small>조정지역 2주택 8% 중과 배제 후보. 요건·2·3년·경과규정은 별도 확인.</small>
+    </label>
+  </section>
+
+  <section class="card hidden" id="panelIndGift">
+    <h2>개인 증여</h2>
+    <label class="check">
+      <input type="checkbox" id="donorOneHome" checked>
+      <span>증여자 — 1세대 1주택(넘기는 그 집)</span>
+    </label>
+    <label class="check">
+      <input type="checkbox" id="family" checked>
+      <span>수증자 — 배우자·직계존비속</span>
+    </label>
+    <label class="check">
+      <input type="checkbox" id="recipientMulti">
+      <span>증여 전 세대에 주택 2채 이상(수증자·세대 다주택)</span>
+      <small>1세대 1주택→가족 예외가 안 붙는 경우가 많습니다.</small>
+    </label>
+  </section>
+
+  <section class="card hidden" id="panelCorp">
+    <h2>법인 — 주택·본점·지점 건물·토지</h2>
+    <label class="check">
+      <input type="checkbox" id="corpMetro5">
+      <span>대도시 — 설립·본점·지점 전입·지점 설치 후 <b>5년 이내</b> 취득 (13조 <b>제2항</b>)</span>
+      <small>지방세법상 「대도시」= 과밀억제권역 − 산업단지 등. 주택 12%(13조의2), 건물·토지 본세 약 8% 등.</small>
+    </label>
+    <div id="wrapArt131" class="hidden">
+      <label class="check">
+        <input type="checkbox" id="art131">
+        <span>과밀억제권역 — 13조 <b>제1항</b> (신축·증축·공장)</span>
+        <small>본점·주사무소 <b>사업용</b> 건축물 신축·증축+부속토지, 또는 공장 신설·증설 취득. 산업단지·공업지역 등 제외는 미판별.</small>
+      </label>
+      <label for="art131Kind">제1항 유형</label>
+      <select id="art131Kind">
+        <option value="hq">본점·주사무소 신축·증축 (+ 부속토지)</option>
+        <option value="factory">공장 신설·증설</option>
+      </select>
+    </div>
+    <label class="check hidden" id="wrapExcludedIndustry">
+      <input type="checkbox" id="excludedIndustry">
+      <span>대도시 중과 제외 업종에 직접 사용(13조 제2항 단서)</span>
+      <small>사후 1년·3년 용도 유지 등 별도. 해당 시 표준세율.</small>
+    </label>
+    <label class="check" id="wrapLowPrice">
+      <input type="checkbox" id="lowPriceExempt">
+      <span>중과 제외 저가주택(정비구역·5년 해당 아님)</span>
+      <small>공시 수도권 1억·수도권 밖 2억 이하 등. 해당 시 표준 1~3%.</small>
+    </label>
+    <label class="check hidden" id="wrapRedevelop">
+      <input type="checkbox" id="inRedevelop">
+      <span>정비구역·소규모주택정비 사업시행구역 안</span>
+      <small>저가주택이라도 12% 후보.</small>
+    </label>
+  </section>
+
+  <section class="card" id="out">
+    <h2>계산 결과</h2>
+    <p class="note">값을 입력하면 세액이 계산됩니다.</p>
+  </section>
+</main>
+
+<footer>
+  세무법인메가넷 · 김한우 대표세무사 · 일반 안내용. 사원임대·건설사·고급주택·분양권·산업단지 면제·제외업종 세부·기존 건물 매입(1항)은 미포함. 건물·토지 농특 0.2%는 단순 가산.
+</footer>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const mode = $("mode");
+  const price = $("price");
+  const area = $("area");
+  const publicPrice = $("publicPrice");
+  const region = $("region");
+  const adjust = $("adjust");
+  const homes = $("homes");
+  const temp2 = $("temp2");
+  const donorOneHome = $("donorOneHome");
+  const family = $("family");
+  const recipientMulti = $("recipientMulti");
+  const corpMetro5 = $("corpMetro5");
+  const lowPriceExempt = $("lowPriceExempt");
+  const inRedevelop = $("inRedevelop");
+  const corpAsset = $("corpAsset");
+  const excludedIndustry = $("excludedIndustry");
+  const art131 = $("art131");
+  const art131Kind = $("art131Kind");
+  const out = $("out");
+
+  const MAN = 10000;
+  const SURCHARGE_BASE = 0.02; /* 중과기준세율 2% */
+
+  function wonFromMan(m) {
+    const n = Number(m);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n * MAN) : 0;
+  }
+
+  /** 주택 표준세율 본세 (지방세법 제11조 제1항 제8호 구간) */
+  function standardMainTax(acqWon) {
+    if (acqWon <= 0) return { tax: 0, label: "표준 0%" };
+    if (acqWon <= 600_000_000) {
+      return { tax: Math.floor(acqWon * 0.01), label: "표준 1%", eff: 0.01 };
+    }
+    if (acqWon <= 900_000_000) {
+      const tax = Math.floor(6_000_000 + (acqWon - 600_000_000) * 0.02);
+      return { tax, label: "표준 1~3% 구간", eff: tax / acqWon };
+    }
+    const tax = Math.floor(acqWon * 0.03);
+    return { tax, label: "표준 3%", eff: 0.03 };
+  }
+
+  /** @param {"housing"|"other"} kind */
+  function surcharges(mainTax, acqWon, areaM2, kind) {
+    const edu = Math.floor(mainTax * 0.1);
+    let rural = 0;
+    let ruralNote = "0원";
+    if (kind === "housing") {
+      rural = areaM2 > 85 ? Math.floor(acqWon * 0.01) : 0;
+      ruralNote = areaM2 > 85 ? "85㎡ 초과 주택 1%" : "85㎡ 이하 — 0원 가정";
+    } else {
+      rural = Math.floor(acqWon * 0.002);
+      ruralNote = "농지外 부동산 0.2% 가정(물건별 상이)";
+    }
+    return { edu, rural, ruralNote, total: mainTax + edu + rural };
+  }
+
+  function standardNonHousingRate(asset) {
+    return asset === "farmland" ? 0.03 : 0.04;
+  }
+
+  /** 제13조 제2항: 표준×300% − 중과기준×200% */
+  function metroCorpHeavyRate(standardRate) {
+    return Math.max(0, 3 * standardRate - 2 * SURCHARGE_BASE);
+  }
+
+  /** 제13조 제1항: 표준 + 중과기준×200% */
+  function art131HeavyRate(standardRate) {
+    return standardRate + 2 * SURCHARGE_BASE;
+  }
+
+  function pickHeavier(candidates) {
+    return candidates.reduce((best, c) => (c.rate > best.rate ? c : best));
+  }
+
+  function taxFromRate(acqWon, rate, label) {
+    return {
+      tax: Math.floor(acqWon * rate),
+      label: "본세 " + label,
+      eff: rate,
+    };
+  }
+
+  function fmtWon(w) {
+    return w.toLocaleString("ko-KR") + "원";
+  }
+
+  function fmtPct(r) {
+    return (r * 100).toFixed(r * 100 >= 10 ? 1 : 2).replace(/\.?0+$/, "") + "%";
+  }
+
+  function indBuyRate() {
+    const h = homes.value;
+    const adj = adjust.checked;
+    const t2 = temp2.checked;
+    if (h === "4") return { rate: 0.12, tag: "12% 중과", reason: "4주택 이상(제13조의2 제1항)" };
+    if (h === "3") {
+      if (adj) return { rate: 0.12, tag: "12% 중과", reason: "조정지역 3주택" };
+      return { rate: 0.08, tag: "8% 중과", reason: "비조정 3주택" };
+    }
+    if (h === "2") {
+      if (adj && !t2) return { rate: 0.08, tag: "8% 중과", reason: "조정지역 2주택(일시적 2주택 미적용)" };
+      if (adj && t2) return { rate: null, tag: "표준세율(1~3%)", reason: "일시적 2주택 — 8% 중과 배제 후보(기한 내 종전 주택 처분)" };
+      return { rate: null, tag: "표준세율(1~3%)", reason: "비조정 2주택 — 중과 8% 해당 아님" };
+    }
+    return { rate: null, tag: "표준세율(1~3%)", reason: "1주택 — 다주택 중과 해당 아님" };
+  }
+
+  function indGiftRate() {
+    const adj = adjust.checked;
+    const pub = wonFromMan(publicPrice.value);
+    const threeOk = pub >= 300_000_000;
+    if (!adj || !threeOk) {
+      return { rate: 0.035, tag: "3.5%", reason: "비조정 또는 공시 3억 미만 — 무상취득 원칙" };
+    }
+    const ex = donorOneHome.checked && family.checked && !recipientMulti.checked;
+    if (ex) {
+      return { rate: 0.035, tag: "3.5%", reason: "조정·3억 이상이어도 증여자 1세대 1주택→배우자·직계존비속 예외" };
+    }
+    return { rate: 0.12, tag: "12% 중과", reason: "조정·공시 3억 이상 — 무상취득 중과(예외 아님)" };
+  }
+
+  function corpLowPriceOk() {
+    if (corpMetro5.checked) return false;
+    if (inRedevelop.checked) return false;
+    if (!lowPriceExempt.checked) return false;
+    const pub = wonFromMan(publicPrice.value);
+    const limit = region.value === "metro" ? 100_000_000 : 200_000_000;
+    return pub > 0 && pub <= limit;
+  }
+
+  function corpBuyRate() {
+    const asset = corpAsset.value;
+    if (asset === "housing") {
+      if (corpLowPriceOk()) {
+        return {
+          rate: null,
+          tag: "표준세율(1~3%)",
+          reason: "중과 제외 저가주택(28조의2) — 법인 주택",
+          assetKind: "housing",
+        };
+      }
+      let reason = "법인 주택 유상취득(제13조의2 제1항 1호)";
+      if (corpMetro5.checked) reason += " · 대도시 5년(13조 제2항) — 저가 예외 불가 논의";
+      return { rate: 0.12, tag: "12% 중과", reason, assetKind: "housing" };
+    }
+
+    const std = standardNonHousingRate(asset);
+    const stdPct = fmtPct(std);
+    const assetLabel = asset === "farmland" ? "농지" : "건축물·토지";
+
+    if (excludedIndustry.checked) {
+      return {
+        rate: std,
+        tag: "표준 " + stdPct,
+        reason: "대도시 중과 제외 업종 직접 사용 — " + assetLabel + "(13조 제2항 단서)",
+        assetKind: "other",
+      };
+    }
+
+    const candidates = [];
+    if (corpMetro5.checked) {
+      const r2 = metroCorpHeavyRate(std);
+      candidates.push({
+        rate: r2,
+        tag: "본세 약 " + fmtPct(r2) + " (13조2)",
+        reason:
+          "제13조 제2항 — 대도시·5년 이내 " +
+          assetLabel +
+          "(표준 " +
+          stdPct +
+          "×3 − 중과기준 2%×2)",
+      });
+    }
+    if (art131.checked) {
+      const kindLabel =
+        art131Kind.value === "factory" ? "공장 신설·증설" : "본점·주사무소 신축·증축";
+      const r1 = art131HeavyRate(std);
+      candidates.push({
+        rate: r1,
+        tag: "본세 약 " + fmtPct(r1) + " (13조1)",
+        reason:
+          "제13조 제1항 — 과밀억제권역 " +
+          kindLabel +
+          " · " +
+          assetLabel +
+          "(표준 " +
+          stdPct +
+          " + 중과기준 2%×2)",
+      });
+    }
+
+    if (candidates.length === 0) {
+      return {
+        rate: std,
+        tag: "표준 " + stdPct,
+        reason: "법인 " + assetLabel + " — 13조1·2항 해당 없음(표준세율)",
+        assetKind: "other",
+      };
+    }
+
+    const win = pickHeavier(candidates);
+    if (candidates.length > 1 && candidates[0].rate === candidates[1].rate) {
+      win.reason += " · 1항·2항 동일 본세율, 높은 쪽(동일) 적용";
+    } else if (candidates.length > 1) {
+      win.reason += " · 1항·2항 중 높은 세율 적용";
+    }
+    return { rate: win.rate, tag: win.tag, reason: win.reason, assetKind: "other" };
+  }
+
+  function corpGiftRate() {
+    const asset = corpAsset.value;
+    if (asset !== "housing") {
+      return {
+        rate: 0.035,
+        tag: "3.5%",
+        reason: "법인 무상취득 — 주택 외 부동산(조정 3억 12%는 주택)",
+        assetKind: "other",
+      };
+    }
+    const adj = adjust.checked;
+    const pub = wonFromMan(publicPrice.value);
+    if (!adj || pub < 300_000_000) {
+      return { rate: 0.035, tag: "3.5%", reason: "법인 주택 무상취득 원칙", assetKind: "housing" };
+    }
+    return {
+      rate: 0.12,
+      tag: "12% 중과",
+      reason: "조정·공시 3억 이상 주택 — 가족 증여 예외 없음",
+      assetKind: "housing",
+    };
+  }
+
+  function render() {
+    const acq = wonFromMan(price.value);
+    const areaM2 = Number(area.value) || 0;
+    const m = mode.value;
+
+    let rateInfo;
+    let assetKind = "housing";
+    if (m === "ind_buy") rateInfo = indBuyRate();
+    else if (m === "ind_gift") rateInfo = indGiftRate();
+    else if (m === "corp_buy") rateInfo = corpBuyRate();
+    else rateInfo = corpGiftRate();
+    if (rateInfo.assetKind) assetKind = rateInfo.assetKind;
+
+    let mainTax, mainLabel, effRate;
+    if (rateInfo.rate == null) {
+      const st = standardMainTax(acq);
+      mainTax = st.tax;
+      mainLabel = st.label;
+      effRate = st.eff;
+    } else {
+      const calc = taxFromRate(acq, rateInfo.rate, fmtPct(rateInfo.rate));
+      mainTax = calc.tax;
+      mainLabel = calc.label;
+      effRate = calc.eff;
+    }
+
+    const sur = surcharges(mainTax, acq, areaM2, assetKind);
+    const pillClass =
+      rateInfo.tag.includes("12") ? "pill-heavy" :
+      rateInfo.tag.includes("8") ? "pill-warn" : "pill-ok";
+
+    const extraNotes = [];
+    if (m === "ind_gift" || m === "corp_gift") {
+      extraNotes.push("공시 " + Number(publicPrice.value).toLocaleString() + "만원은 12% 판정용, 세액은 시가인정액 기준.");
+    }
+    if (m === "corp_buy" && corpAsset.value === "housing" && corpMetro5.checked && lowPriceExempt.checked) {
+      extraNotes.push("5년 중과와 저가를 동시에 체크했습니다. 실무에선 저가 예외가 막히는 경우가 많습니다.");
+    }
+    if (m === "corp_buy" && corpAsset.value !== "housing" && corpMetro5.checked) {
+      extraNotes.push("본점·지점용이 아닌 투자·임대 토지도 5년 안 취득이면 13조 제2항 대상이 된 사례가 있습니다.");
+    }
+    if (m === "corp_buy" && corpAsset.value !== "housing" && art131.checked) {
+      extraNotes.push("제1항은 신축·증축·공장 등에 해당할 때입니다. 기존 사옥 매입만이면 2항(5년) 쪽을 보는 경우가 많습니다.");
+    }
+    if (m === "ind_buy" && homes.value === "2" && adjust.checked && temp2.checked) {
+      extraNotes.push("기한 내 종전 주택 미처분 시 8% 차액 추징 가능(가산세 별도).");
+    }
+
+    out.innerHTML =
+      '<span class="pill ' + pillClass + '">' + rateInfo.tag + "</span>" +
+      '<div class="sum" style="margin-top:10px;">납부 합계 ' + fmtWon(sur.total) + "</div>" +
+      '<div class="row-line"><span>시가인정액</span><span>' + fmtWon(acq) + "</span></div>" +
+      '<div class="row-line"><span>본세(' + mainLabel + ")</span><span>" + fmtWon(mainTax) +
+      (effRate ? " · 약 " + fmtPct(effRate) : "") + "</span></div>" +
+      '<div class="row-line"><span>지방교육세(본세 10%)</span><span>' + fmtWon(sur.edu) + "</span></div>" +
+      '<div class="row-line"><span>농어촌특별세</span><span>' +
+      fmtWon(sur.rural) + " (" + sur.ruralNote + ")</span></div>" +
+      '<div class="reason"><b>판정</b> — ' + rateInfo.reason + "</div>" +
+      (extraNotes.length
+        ? "<ul class='notes'>" + extraNotes.map((n) => "<li>" + n + "</li>").join("") + "</ul>"
+        : "") +
+      '<p class="note">고급주택·사원임대·오피스텔·분양권·산업단지·유치지역 면제·1항 해당 여부(신축 vs 매입)는 사실별 확인. 신고·납부는 구청·위택스.</p>';
+  }
+
+  function syncPanels() {
+    const m = mode.value;
+    const isCorp = m.startsWith("corp");
+    const isCorpBuy = m === "corp_buy";
+    const corpHouse = isCorp && corpAsset.value === "housing";
+
+    $("panelIndBuy").classList.toggle("hidden", m !== "ind_buy");
+    $("panelIndGift").classList.toggle("hidden", m !== "ind_gift");
+    $("panelCorp").classList.toggle("hidden", !isCorp);
+    $("wrapCorpAsset").classList.toggle("hidden", !isCorp);
+    $("secAmountTitle").textContent = isCorp && corpAsset.value !== "housing" ? "금액·물건" : "금액·주택";
+
+    $("wrapPublic").classList.toggle("hidden", m === "ind_buy" || (isCorp && corpAsset.value !== "housing"));
+    $("wrapArea").classList.toggle("hidden", isCorp && corpAsset.value !== "housing");
+    $("wrapRegion").classList.toggle("hidden", !isCorpBuy || corpAsset.value !== "housing");
+    $("wrapAdjust").classList.toggle("hidden", isCorp && corpAsset.value !== "housing");
+
+    $("wrapTemp2").classList.toggle("hidden", m !== "ind_buy" || homes.value !== "2" || !adjust.checked);
+    $("wrapLowPrice").classList.toggle("hidden", !isCorpBuy || corpAsset.value !== "housing");
+    $("wrapRedevelop").classList.toggle("hidden", !isCorpBuy || corpAsset.value !== "housing" || !lowPriceExempt.checked);
+    $("wrapExcludedIndustry").classList.toggle("hidden", !isCorpBuy || corpAsset.value === "housing");
+    $("wrapArt131").classList.toggle("hidden", !isCorpBuy || corpAsset.value === "housing");
+
+    render();
+  }
+
+  [
+    mode, price, area, publicPrice, region, adjust, homes, temp2,
+    donorOneHome, family, recipientMulti,
+    corpMetro5, lowPriceExempt, inRedevelop, corpAsset, excludedIndustry,
+    art131, art131Kind
+  ].forEach((el) => el.addEventListener("input", syncPanels));
+  ["change"].forEach((ev) => {
+    mode.addEventListener(ev, syncPanels);
+    homes.addEventListener(ev, syncPanels);
+    region.addEventListener(ev, syncPanels);
+    corpAsset.addEventListener(ev, syncPanels);
+    art131Kind.addEventListener(ev, syncPanels);
+  });
+
+  syncPanels();
+})();
+</script>
+</body>
+</html>

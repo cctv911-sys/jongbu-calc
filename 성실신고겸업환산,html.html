@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>성실신고확인대상자 겸업 환산 계산기</title>
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --muted: #666;
+    --line: #e5e5e5;
+    --bg: #f7f8fa;
+    --card: #fff;
+    --accent: #0b5fff;
+    --ok: #0b6b3a;
+    --okbg: #e8f6ef;
+    --bad: #a11;
+    --badbg: #fdecec;
+    --warn: #8a5a00;
+    --warnbg: #fff6e5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--bg);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.65;
+  }
+  header, main, footer { width: min(760px, calc(100% - 32px)); margin: 0 auto; }
+  header { padding: 28px 0 10px; }
+  h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.35; letter-spacing: -0.02em; }
+  .lead { margin: 0; color: var(--muted); font-size: 15px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px;
+    margin: 14px 0;
+  }
+  h2 { margin: 0 0 12px; font-size: 18px; }
+  h3 { margin: 18px 0 8px; font-size: 15px; }
+  p { margin: 0 0 12px; font-size: 15px; }
+  .note {
+    margin: 0 0 14px;
+    padding: 14px 16px;
+    background: #f5f7fb;
+    border-left: 5px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    font-size: 14px;
+  }
+  .formula {
+    margin: 12px 0 16px;
+    padding: 12px 14px;
+    background: #111;
+    color: #fff;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+    word-break: keep-all;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 14px;
+    font-size: 13px;
+  }
+  th, td {
+    border: 1px solid var(--line);
+    padding: 9px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #fafafa; }
+  .row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 90px;
+    gap: 8px;
+    align-items: end;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 640px) {
+    .row { grid-template-columns: 1fr; }
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  input, select {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #d8d8d8;
+    border-radius: 8px;
+    padding: 9px 10px;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 4px;
+  }
+  button {
+    font: inherit;
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    cursor: pointer;
+  }
+  .primary { background: var(--accent); color: #fff; }
+  .ghost { background: #eee; color: var(--ink); }
+  .danger { background: #f3f3f3; color: #666; }
+  .verdict {
+    margin-top: 14px;
+    padding: 16px 18px;
+    border-radius: 0 12px 12px 0;
+    border-left: 5px solid var(--accent);
+    background: #f5f7fb;
+  }
+  .verdict.yes {
+    border-left-color: var(--bad);
+    background: var(--badbg);
+  }
+  .verdict.no {
+    border-left-color: var(--ok);
+    background: var(--okbg);
+  }
+  .verdict .title {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 8px;
+  }
+  .muted { color: var(--muted); font-size: 13px; }
+  .steps { margin: 0; padding-left: 18px; font-size: 14px; }
+  .steps li { margin: 0 0 6px; }
+  footer {
+    padding: 8px 0 40px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .tags { margin-top: 10px; color: #555; font-size: 14px; line-height: 1.9; }
+</style>
+</head>
+<body>
+<header>
+  <h1>성실신고확인대상자 겸업 환산 계산기</h1>
+  <p class="lead">업종이 둘 이상이면 매출을 그냥 더하면 안 됩니다. 주업종 기준으로 환산한 뒤, 주업종 기준금액(15억·7.5억·5억)과 비교합니다.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>왜 환산하나</h2>
+    <p>성실신고확인대상자 여부는 <b>해당 과세기간 수입금액</b>으로 봅니다(이익 아님). 업종별 기준은 15억 / 7.5억 / 5억입니다. 겸업·사업장 2곳 이상이면 소득세법 시행령 제133조 제2항이 제208조 제7항을 준용해 <b>환산</b>합니다.</p>
+    <div class="formula">
+      환산 수입금액 = 주업종 수입금액<br>
+      + 주업종 외 수입금액 × (주업종 기준금액 ÷ 주업종 외 기준금액)<br><br>
+      ※ 주업종 = 수입금액이 가장 큰 업종<br>
+      ※ 환산액 ≥ 주업종 기준금액 → 성실신고확인대상자
+    </div>
+    <div class="note">
+      <b>단순합과 결과가 갈리는 경우</b><br>
+      도소매 12억 + 교육서비스 2억 = 단순합 14억(기준 미달처럼 보임) → 환산 18억(도소매 기준 15억 이상) → <b>대상</b>
+    </div>
+    <table>
+      <tr>
+        <th>기준금액</th>
+        <th>업종 예</th>
+      </tr>
+      <tr>
+        <td><b>15억</b></td>
+        <td>도·소매(상품중개 제외), 농림어업, 광업, 부동산매매 등</td>
+      </tr>
+      <tr>
+        <td><b>7.5억</b></td>
+        <td>제조, 숙박·음식, 건설(일부), 운수·창고, 정보통신, 금융·보험, 상품중개 등</td>
+      </tr>
+      <tr>
+        <td><b>5억</b></td>
+        <td>부동산임대, 전문서비스, 교육, 보건, 개인서비스 등 · 변호사·세무사 등 별표 사업서비스업도 5억</td>
+      </tr>
+    </table>
+    <p class="muted">기장의무(복식/간편) 판정은 전년도 수입·다른 기준금액으로 환산합니다. 이 계산기는 <b>성실신고확인</b>용입니다. 개업·폐업해도 연환산하지 않고 실제 수입금액으로 봅니다.</p>
+  </section>
+
+  <section class="card">
+    <h2>환산 계산기</h2>
+    <p class="muted">업종을 추가하고 수입금액(억원)과 기준군을 고르세요. 주업종은 수입이 가장 큰 행으로 자동 지정됩니다.</p>
+    <div id="rows"></div>
+    <div class="btn-row">
+      <button type="button" class="ghost" id="addBtn">업종 추가</button>
+      <button type="button" class="primary" id="calcBtn">환산·판정</button>
+      <button type="button" class="danger" id="resetBtn">초기화</button>
+    </div>
+    <div id="result" class="verdict" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>빠른 예시로 채우기</h2>
+    <div class="btn-row">
+      <button type="button" class="ghost" data-ex="a">도소매 12억 + 교육 2억</button>
+      <button type="button" class="ghost" data-ex="b">제조 6억 + 교육 2억</button>
+      <button type="button" class="ghost" data-ex="c">음식 7억 + 임대 1억</button>
+      <button type="button" class="ghost" data-ex="d">도매 13억 + 제조 1억</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><b>김한우 세무사 · 세무법인 메가넷 경기본부</b></p>
+  <p>일반 안내용 계산기입니다. 업종 분류·수입금액 범위(유형자산 양도 제외, 간주임대료 등)·공동사업장은 사실관계에 따라 달라질 수 있습니다. 신고 전 전문가 확인이 필요합니다.</p>
+  <p class="tags">#성실신고확인대상자 #성실신고대상자 #겸업환산 #환산계산기 #수입금액 #종합소득세 #세무상담 #세무법인메가넷 #김한우세무사</p>
+</footer>
+
+<script>
+(function () {
+  const GROUPS = [
+    { key: "15", label: "15억 군 (도·소매·농림 등)", amount: 15 },
+    { key: "7.5", label: "7.5억 군 (제조·음식·건설 등)", amount: 7.5 },
+    { key: "5", label: "5억 군 (임대·전문·교육·보건 등)", amount: 5 }
+  ];
+
+  const rowsEl = document.getElementById("rows");
+  const resultEl = document.getElementById("result");
+
+  function optionHtml(selected) {
+    return GROUPS.map(g =>
+      `<option value="${g.key}" ${selected === g.key ? "selected" : ""}>${g.label}</option>`
+    ).join("");
+  }
+
+  function addRow(rev, groupKey) {
+    const wrap = document.createElement("div");
+    wrap.className = "row";
+    wrap.innerHTML = `
+      <div>
+        <label>업종군</label>
+        <select class="grp">${optionHtml(groupKey || "7.5")}</select>
+      </div>
+      <div>
+        <label>수입금액 (억원)</label>
+        <input class="rev" type="number" min="0" step="0.01" inputmode="decimal" value="${rev != null ? rev : ""}" placeholder="예: 12">
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <button type="button" class="ghost rem">삭제</button>
+      </div>`;
+    wrap.querySelector(".rem").addEventListener("click", () => {
+      if (rowsEl.children.length <= 1) return;
+      wrap.remove();
+    });
+    rowsEl.appendChild(wrap);
+  }
+
+  function parseRows() {
+    return Array.from(rowsEl.querySelectorAll(".row")).map((row, i) => {
+      const key = row.querySelector(".grp").value;
+      const g = GROUPS.find(x => x.key === key);
+      const rev = Number(row.querySelector(".rev").value);
+      return {
+        index: i + 1,
+        key,
+        label: g.label,
+        threshold: g.amount,
+        revenue: Number.isFinite(rev) ? rev : NaN
+      };
+    }).filter(r => Number.isFinite(r.revenue) && r.revenue >= 0);
+  }
+
+  function calc() {
+    const items = parseRows();
+    if (items.length === 0) {
+      resultEl.hidden = false;
+      resultEl.className = "verdict";
+      resultEl.innerHTML = `<p class="title">수입금액을 입력하세요</p>`;
+      return;
+    }
+
+    let main = items[0];
+    for (const it of items) {
+      if (it.revenue > main.revenue) main = it;
+    }
+
+    let converted = 0;
+    const lines = [];
+    for (const it of items) {
+      if (it === main) {
+        converted += it.revenue;
+        lines.push(`주업종(${it.label}): ${fmt(it.revenue)}억`);
+      } else {
+        const part = it.revenue * (main.threshold / it.threshold);
+        converted += part;
+        lines.push(
+          `기타(${it.label}): ${fmt(it.revenue)}억 × (${fmt(main.threshold)}÷${fmt(it.threshold)}) = ${fmt(part)}억`
+        );
+      }
+    }
+
+    const simple = items.reduce((s, it) => s + it.revenue, 0);
+    const hit = converted >= main.threshold - 1e-9;
+    const diff = converted - simple;
+
+    resultEl.hidden = false;
+    resultEl.className = "verdict " + (hit ? "yes" : "no");
+    resultEl.innerHTML = `
+      <p class="title">${hit ? "성실신고확인대상자에 해당" : "성실신고확인대상자 아님(이 입력 기준)"}</p>
+      <ul class="steps">
+        <li>주업종: <b>${main.label}</b> (수입 ${fmt(main.revenue)}억 · 기준 ${fmt(main.threshold)}억)</li>
+        ${lines.map(l => `<li>${l}</li>`).join("")}
+        <li>환산 수입금액 합계: <b>${fmt(converted)}억</b></li>
+        <li>단순 합산: ${fmt(simple)}억 ${Math.abs(diff) > 1e-9 ? `(차이 ${fmt(diff)}억)` : ""}</li>
+        <li>판정: 환산 ${fmt(converted)}억 ${hit ? "≥" : "&lt;"} 주업종 기준 ${fmt(main.threshold)}억</li>
+      </ul>
+      <p class="muted">사업용 유형자산 양도수입 제외, 공동사업장 분리 판정, 업종 실제 분류 등은 반영하지 않은 개산입니다.</p>`;
+  }
+
+  function fmt(n) {
+    return (Math.round(n * 1000) / 1000).toString();
+  }
+
+  function reset(rows) {
+    rowsEl.innerHTML = "";
+    (rows || [{ rev: "", key: "7.5" }, { rev: "", key: "5" }]).forEach(r => addRow(r.rev, r.key));
+    resultEl.hidden = true;
+  }
+
+  document.getElementById("addBtn").addEventListener("click", () => addRow("", "5"));
+  document.getElementById("calcBtn").addEventListener("click", calc);
+  document.getElementById("resetBtn").addEventListener("click", () => reset());
+
+  document.querySelectorAll("[data-ex]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const ex = btn.getAttribute("data-ex");
+      const map = {
+        a: [{ rev: 12, key: "15" }, { rev: 2, key: "5" }],
+        b: [{ rev: 6, key: "7.5" }, { rev: 2, key: "5" }],
+        c: [{ rev: 7, key: "7.5" }, { rev: 1, key: "5" }],
+        d: [{ rev: 13, key: "15" }, { rev: 1, key: "7.5" }]
+      };
+      reset(map[ex]);
+      calc();
+    });
+  });
+
+  reset();
+})();
+</script>
+</body>
+</html>
